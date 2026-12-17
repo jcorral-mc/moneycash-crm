@@ -5,10 +5,13 @@ const boton=(t,fn)=>{const b=n('button',t);b.onclick=fn;return b};
 const $=s=>document.querySelector(s);
 const monto=v=>Number.isFinite(v)?pesos(v):'Sin dato';
 const dia=x=>formato('FECHA',x);
-export function tablero(base,info,ver,abrir){
+export function tablero(base,info,ver,abrir,nombres=new Map()){
  const m=modelo(base,info.fecha),raiz=$('#cifras');
+ const vigentes=m.activos.filter(f=>f.datos.EJECUTIVO!=='JURIDICO');
+ const capital=vigentes.reduce((s,{datos:d})=>s+cent(d.FRECUENCIA==='AMERICANO'?d['SALDO CAPITAL']??d.CAPITAL:d.CAPITAL),0)/100;
  const cards=[
  ['Clientes activos',m.activos.length,'Saldo '+pesos(sumar(m.activos,'SALDO')),'CARTERA',m.activos],
+ ['Capital inicial vigente',pesos(capital),'Americanos a capital pendiente','CARTERA',vigentes],
  ['Cobranza',m.cobro.length,'Cuotas pendientes con fecha anterior al corte','CALENDARIOS',m.cobro],
  ['Bancos',pesos(sumar(m.bancos,'SALDO SISTEMA')),m.bancos.length+' cuentas · saldo sistema','BANCOS',m.bancos],
  ['Jurídico',pesos(sumar(m.juridico,'SALDO_MC')),m.juridico.length+' casos con saldo MC','CARTERA_JURIDICO',m.juridico],
@@ -17,9 +20,11 @@ export function tablero(base,info,ver,abrir){
  ];
  if(info.activos!==m.activos.length||info.pendientes!==m.pendientes.length||cent(info.saldo)!==cent(sumar(m.activos,'SALDO'))||cent(info.legal)!==cent(sumar(m.juridico,'SALDO_MC')))throw Error('Resumen distinto');
  raiz.replaceChildren();
- for(const [nombre,valor,pie,k,rows] of cards){
+ function agregar(grupo){for(const [nombre,valor,pie,k,rows] of grupo){
  const b=boton(nombre,()=>{marcar(b);ver(k,rows,nombre)});b.append(n('strong',valor),n('span',pie));raiz.append(b);
  }
+ }
+ agregar(cards);
  function marcar(b){for(const c of raiz.children)c.setAttribute('aria-pressed',String(c===b))}
  const dialog=$('#detalle'),contenido=$('#ficha');
  function ficha(r,k){
@@ -31,7 +36,7 @@ export function tablero(base,info,ver,abrir){
  r=coincidencias[0];c=r.datos;
  }
  const cal=m.calendario.get(c.NOMBRE)||[],a=analizar(c,cal);
- contenido.replaceChildren(n('small','CARTERA · FILA '+r.fila),n('h2',c.NOMBRE+' · '+c.FRECUENCIA));
+ contenido.replaceChildren(n('small','CARTERA · FILA '+r.fila),n('h2',(nombres.get(c.NOMBRE)||c.NOMBRE)+' · '+c.FRECUENCIA));
  const linea=(lab,v)=>{const p=n('p',lab+' ');p.append(n('b',v));contenido.append(p)};
  linea('Saldo registrado',monto(c.SALDO));linea('Capital pendiente',monto(c['SALDO CAPITAL']));linea('Interés registrado',monto(c['SALDO INTERES']));linea('Diferencia',monto(a.dif));
  if(!a.seguro||m.clientes.get(c.NOMBRE)?.length!==1){
@@ -49,5 +54,5 @@ export function tablero(base,info,ver,abrir){
  dialog.showModal();dialog.scrollTop=0;
  }
 
- return {ficha,marcar};
+ return {ficha,marcar,agregar};
 }

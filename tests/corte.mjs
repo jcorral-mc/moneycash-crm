@@ -54,7 +54,7 @@ test('Inicio y enlace anterior abren la misma cartera privada sin cargar ejemplo
  assert.equal(inicio,html('corte'));
  assert.match(inicio,/js\/corte\.js/);
  assert.doesNotMatch(inicio,/js\/app\.js|Entrar al simulador/);
- assert.match(inicio,/href="\.\/simulador\.html"/);
+ assert.doesNotMatch(inicio,/href="\.\/simulador\.html"/);
  assert.match(html('simulador'),/js\/app\.js/);
  assert.match(html('simulador'),/connect-src 'none'/);
 });
@@ -119,4 +119,42 @@ test('Solo admite recuperación del proyecto exacto sin reenviar destinos del co
  const host='https://example.invalid',token='pkce_'+'a'.repeat(64),u=host+'/auth/v1/verify?type=recovery&token='+token;
  assert.equal(enlaceDeCorreo(u+'&redirect_to=https://otro.invalid',host),token);
  for(const link of [u.replace('recovery','signup'),u.replace('example','otro'),u+'#extra',u+'&token=otro',u.replace('https','http'),u.replace('verify','otro')])assert.equal(enlaceDeCorreo(link,host),null);
+});
+
+import {laboratorio} from '../js/services/ensayo.service.js';
+import {mesCorte} from '../js/services/mes.service.js';
+function muestra(){
+ const f=(datos,fila=2)=>({fila,datos});
+ return {CARTERA:[f({NOMBRE:'C1',FRECUENCIA:'SEMANAL',SALDO:200,'SALDO CAPITAL':160,'SALDO INTERES':40,'% CAP':80,'% INT':20})],
+ CARTERA_JURIDICO:[f({CLIENTE:'C1',SALDO_MC:450,SALDO_DEMANDA:900})],
+ BANCOS:[f({CUENTA:'B1','SALDO SISTEMA':500})],
+ CALENDARIOS:[1,2].map(i=>f({CLIENTE:'C1',ID_CREDITO:'I1',N_PAGO:i,ESTATUS:'PENDIENTE',MONTO_PUNTUAL:100,CAPITAL:80,INTERES:20},i+1))};
+}
+test('Homónimos, rechazo, doble clic, segunda cuota y corte inmutable',()=>{
+ const base=muestra(),original=structuredClone(base),m=laboratorio(base,new Map([['C1','José Prueba']]));
+ const [c,j]=m.buscar('jose');assert.equal(j.legal,true);assert.equal(m.buscar('prueba sem').length,1);
+ const h=m.enviar(c,2);assert.equal(c.saldo,200);assert.throws(()=>m.enviar(c,2));m.resolver(h,false);
+ assert.equal(m.bancos.get(2).saldo,500);const k=m.enviar(c,2);m.resolver(k,true);assert.throws(()=>m.resolver(k,true));
+ assert.equal(c.saldo,100);assert.equal(m.calcular(c).cuota,2);assert.equal(m.bancos.get(2).saldo,600);
+ assert.throws(()=>m.enviar(j,2,451));m.resolver(m.enviar(j,2,30),true);assert.equal(j.saldo,420);assert.equal(j.d.SALDO_DEMANDA,900);
+ assert.deepEqual(base,original);
+});
+test('Americano conserva capital y exige tasa verificable',()=>{
+ const base=muestra();Object.assign(base.CARTERA[0].datos,{FRECUENCIA:'AMERICANO',SALDO:1200,'SALDO CAPITAL':1000,TASA:.1});
+ for(const x of base.CALENDARIOS)Object.assign(x.datos,{CAPITAL:0,INTERES:100});
+ const m=laboratorio(base,new Map()),c=m.buscar('americano')[0];
+ const h=m.enviar(c,2);m.resolver(h,true);assert.equal(c.saldo,1100);assert.equal(c.d['SALDO CAPITAL'],1000);
+ c.d.TASA=.3;assert.throws(()=>m.calcular(c));
+});
+test('Solo remanente de cuota y porcentaje registrado, calendario ambiguo bloqueado',()=>{
+ const base=muestra();base.CALENDARIOS[0].datos.PAGADO=25;
+ const m=laboratorio(base,new Map()),c=m.buscar('sem')[0],p=m.calcular(c);
+ assert.equal(p.bancoIngreso,75);assert.equal(p.desglose[0].capital,60);
+ base.CALENDARIOS[1].datos.ID_CREDITO='I2';assert.throws(()=>m.calcular(c));
+});
+test('El mes excluye altas manuales, separa multas y no duplica recuperación',()=>{
+ const base=muestra();base.CARTERA_JURIDICO[0].datos.ORIGEN='MANUAL';
+ base.DESGLOCE=['JURIDICO','MULTA','NORMAL'].map(TIPO=>({datos:{FECHA:46369,TIPO,PAGO:100,INTERES:20}}));
+ const filas=mesCorte(base,'2026-12-17T19:00:00Z');
+ assert.deepEqual(filas.map(r=>r[4].length),[0,1,1,1,0]);
 });

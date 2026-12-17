@@ -1,5 +1,8 @@
+import {montar} from './views/ensayo.view.js';
+import {normal} from './services/ensayo.service.js';
+import {mesCorte} from './services/mes.service.js';
 import {recuperacion} from './services/recuperacion.js?v=9';
-import {tablero} from './views/tablero.view.js';
+import {tablero} from './views/tablero.view.js?v=10';
 import {formato,pesos,diferencia,leerBloque} from './services/corte.service.js';
 import {planAbono} from './services/juridico.service.js';
 const host='https://proyecto-piloto.supabase.co', apikey='PUBLICABLE_PILOTO';
@@ -13,11 +16,11 @@ async function post(path,body,bearer=''){
  if(!res.ok)throw Error('Acceso no disponible');
  return res.status===204?null:res.json();
 }
-let vista=null,base={};
+let vista=null,base={},nombres=new Map();
 $('#cerrar').onclick=()=>$('#detalle').close();
 function salir(){
  $('#detalle').close();$('#ficha').replaceChildren();$('#titulo').textContent='';
- vista=null;base={};
+ vista=null;base={};nombres.clear();$('#pagos').replaceChildren();$('#pagos').open=false;$('#mensual').textContent='';
  const old=token;token='';carga++;clearTimeout(reloj);datos=[];info=null;entrada.reset();
  for(const s of ['#cifras','table','#resultado','#caso','#cuenta','#fecha','#hoja','#estado','#aviso'])$(s).replaceChildren();
  $('#buscar').value='';$('#monto').value='';$('#monto').oninput=null;
@@ -54,7 +57,8 @@ entrada.onsubmit=async e=>{
  hoja.disabled=true;$('#estado').textContent='Comprobando saldos y calendarios…';
  const seq=++carga;
  const bloques=['CARTERA','BANCOS','CARTERA_JURIDICO','PAGOS_PENDIENTES','CALENDARIOS'];
- const tmp={};
+ const tmp={},snapshot=info,sesion=token;
+ const directorio=post('/rest/v1/rpc/mc_directorio_corte',{},token).catch(()=>null);
  async function cargarParte(){
  while(bloques.length&&seq===carga){
  const k=bloques.shift();tmp[k]=await leerBloque(info,k,(b,i)=>{if(seq!==carga)throw Error();return consultar(b,i)});
@@ -62,7 +66,17 @@ entrada.onsubmit=async e=>{
  try{
  await Promise.all([cargarParte(),cargarParte(),cargarParte()]);
  if(seq!==carga)return;
- base=tmp;vista=tablero(base,info,ver,abrir);$('#cifras button').click();
+ const dir=await directorio;
+ if(seq!==carga)return;
+ nombres=new Map(dir?.corte===snapshot.corte?dir.lista:[]);
+ base=tmp;vista=tablero(base,info,ver,abrir,nombres);montar($('#pagos'),base,nombres);$('#cifras button').click();
+ if(!nombres.size)$('#estado').textContent='Directorio no disponible. Se muestran códigos.';
+ const vistaActual=vista;
+ $('#mensual').textContent='Calculando indicadores del mes…';
+ leerBloque(snapshot,'DESGLOCE',(b,i)=>{if(sesion!==token)throw Error();return consultar(b,i)}).then(rows=>{
+ if(vista!==vistaActual)return;
+ tmp.DESGLOCE=rows;vista.agregar(mesCorte(tmp,snapshot.fecha));$('#mensual').textContent='Indicadores del mes calendario hasta la fecha del corte.';
+ }).catch(()=>{if(vista===vistaActual)$('#mensual').textContent='Indicadores mensuales pendientes de verificar.'});
  }catch{if(seq!==carga)return;$('#cifras').replaceChildren();hoja.value='CARTERA';await cargar();$('#estado').textContent='Resumen incompleto. Consulta cada sección por separado.'}
  finally{hoja.disabled=false}
  }catch{salir();$('#estado').textContent='No se pudo acceder. Revisa la cuenta autorizada y la conexión al piloto.'}
@@ -70,7 +84,7 @@ entrada.onsubmit=async e=>{
 };
 function ensayo(f){
  const d=f.datos,box=$('#ensayo'),input=$('#monto');
- box.hidden=false;$('#caso').textContent=d.CLIENTE+' · Saldo MC '+pesos(d.SALDO_MC)+' · Demanda '+(d.SALDO_DEMANDA==null?'sin captura':pesos(d.SALDO_DEMANDA));
+ box.hidden=false;$('#caso').textContent=(nombres.get(d.CLIENTE)||d.CLIENTE)+' · Saldo MC '+pesos(d.SALDO_MC)+' · Demanda '+(d.SALDO_DEMANDA==null?'sin captura':pesos(d.SALDO_DEMANDA));
  input.value='';$('#resultado').textContent='Solo simulación. No se envía a conciliación.';
  input.oninput=()=>{
  try{const r=planAbono({saldo_mc:d.SALDO_MC},input.value);$('#resultado').textContent='Saldo al conciliar '+pesos(r.nuevoSaldo)+' · Recuperación '+pesos(r.monto)+' · Demanda sin cambios.'}
@@ -85,15 +99,15 @@ function ver(k,rows,nombre){
  CALENDARIOS:'Cuotas con estatus pendiente y fecha anterior al corte. Esta lista no descuenta días de gracia ni determina multas.',
  BANCOS:'Selecciona Movimientos para consultar el libro de cada cuenta.',
  PAGOS_PENDIENTES:'Solo pagos pendientes. La aprobación está deshabilitada.',
- CARTERA_JURIDICO:'Solo casos con saldo positivo. El ensayo no modifica el corte.'
- })[k];pintar();$('#visor').scrollTop=0;
+ CARTERA_JURIDICO:'Los casos terminados con saldo requieren revisión.'
+ })[k]||'Detalle del indicador seleccionado.';pintar();$('#visor').scrollTop=0;
 }
 function abrir(k,filtro){
  hoja.value=k;cargar(filtro);
 }
 function pintar(){
  const q=$('#buscar').value.trim().toUpperCase();
- const filtradas=datos.filter(f=>!q||String(f.fila)===q||(/^[CB]\d{6,}$/.test(q)?[f.datos.CLIENTE,f.datos.CUENTA,f.datos.NOMBRE].includes(q):Object.entries(f.datos).some(([k,v])=>formato(k,v).toUpperCase().includes(q))));
+ const filtradas=datos.filter(f=>!q||normal(nombres.get(f.datos.NOMBRE||f.datos.CLIENTE)).includes(normal(q))||String(f.fila)===q||(/^[CB]\d{6,}$/.test(q)?[f.datos.CLIENTE,f.datos.CUENTA,f.datos.NOMBRE].includes(q):Object.entries(f.datos).some(([k,v])=>formato(k,v).toUpperCase().includes(q))));
  const ini=pagina*40,lista=filtradas.slice(ini,ini+40),t=$('table'),jur=hoja.value==='CARTERA_JURIDICO',car=hoja.value==='CARTERA';
  const keys=[...new Set(datos.flatMap(f=>Object.keys(f.datos)))];
  const top=car?['NOMBRE','FRECUENCIA','SALDO','SALDO CAPITAL','SALDO INTERES']:jur?['CLIENTE','SALDO_MC','SALDO_DEMANDA','ORIGEN']:[];
@@ -107,7 +121,10 @@ function pintar(){
   if(accion){const k=hoja.value,b=nodo('button',k==='BANCOS'?'Movimientos':'Ficha');b.onclick=()=>vista.ficha(f,k);tr.insertCell().append(b)}
   if(car)tr.insertCell().textContent=diferencia(f.datos);
   if(jur){const td=tr.insertCell();if(f.datos.SALDO_MC>0&&f.datos.ESTATUS!=='TERMINADO'){const b=nodo('button','Probar abono');b.onclick=()=>ensayo(f);td.append(b)}}
-  for(const k of cols)tr.insertCell().textContent=formato(k,f.datos[k]);
+  for(const k of cols){
+   const v=f.datos[k],nombre=['CLIENTE','NOMBRE','CLIENTE_ACTUAL'].includes(k)&&nombres.get(v);
+   tr.insertCell().textContent=nombre?nombre+' · '+v:formato(k,v);
+  }
  }
  $('#cuenta').textContent=lista.length?(ini+1)+'–'+(ini+lista.length)+' de '+filtradas.length+' registros · MXN · Fila original de Sheets':'Sin registros';
  $('#prev').disabled=!pagina;$('#next').disabled=ini+40>=filtradas.length;
@@ -122,7 +139,7 @@ async function cargar(filtro=''){
  CONVENIOS_JURIDICO:'En revisión. La posición de los campos difiere de los encabezados. No usar para validar convenios.',
  BANCOS:'Saldos registrados. Revisa el detalle por separado en Libro Bancos.',
  PAGOS_PENDIENTES:'Historial completo. Filtra por PENDIENTE para ver lo que falta conciliar.'
- })[k]||'Corte para revisión. Se omiten notas, datos personales y campos no validados. Los códigos T representan categorías pendientes de homologar.';
+ })[k]||'Corte para revisión. Se omiten notas y campos no validados. Los códigos T representan categorías pendientes de homologar.';
  $('#estado').textContent='Leyendo '+k.replaceAll('_',' ')+'…';
  try{const rows=base[k]||await leerBloque(info,k,(b,i)=>{if(id!==carga)throw Error();return consultar(b,i)});if(carga!==id)return;datos=rows;$('#buscar').value=filtro||'';$('#visor').scrollTop=0;$('#estado').textContent='';pintar()}
  catch{if(carga===id)$('#estado').textContent='No fue posible verificar el bloque completo. Cambia de sección para volver a intentar.'}
