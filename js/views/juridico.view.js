@@ -1,3 +1,4 @@
+import {esc} from "./inicio.view.js";
 // Vista Jurídico — réplica del Script: KPIs + casos agrupados por estatus (acordeón) + detalle.
 import { el, money, norm } from '../lib/dom.js';
 import { construirCartera, construirCaso, JUR_ESTADOS } from '../services/juridico.service.js';
@@ -39,12 +40,24 @@ export async function abrirJuridico(perfil) {
         <div class="kcard"><div class="klab">Saldo MC</div><div class="kval num">${money(totalMC)}</div></div>
         <div class="kcard"><div class="klab">Saldo demanda</div><div class="kval num" style="color:var(--red)">${money(DATA.deudaDemanda)}</div></div>
       </div>
+      ${perfil.alta_juridica?'<button class="btn-primary" id="manual27">Agregar caso nuevo</button>':''}
       <div class="jur-filtros">
         <input class="inp" id="jur-busca" placeholder="Buscar cliente" style="flex:1;min-width:140px">
-        <select class="inp" id="jur-est" style="width:auto"><option value="">Todos los estatus</option>${JUR_ESTADOS.map(e=>`<option>${e}</option>`).join('')}</select>
+        <select class="inp" id="jur-est" style="width:auto"><option value="">Casos activos</option>${JUR_ESTADOS.map(e=>`<option>${e}</option>`).join('')}</select>
       </div>
       <div id="jur-casos"></div>`;
 
+    if($('#manual27'))$('#manual27').onclick=()=>{
+      const f=el('<form class="fcard"><h3>Nuevo asunto manual</h3><p>Usa solo datos ficticios. No se registra un envío de cartera.</p></form>');
+      for(const [name,label] of Object.entries({cliente:'Nombre completo',saldoMC:'Saldo Money Cash',demanda:'Monto de demanda',estatus:'Etapa',expediente:'Expediente',juzgado:'Juzgado (1 a 20)',telefono:'Teléfono',nota:'Comentario'})){
+        const field=name==='estatus'?'<select class="inp" name="estatus">'+JUR_ESTADOS.filter(x=>!['TERMINADO','CONVENIO'].includes(x)).map(x=>'<option>'+x+'</option>').join('')+'</select>':'<input class="inp" name="'+name+'">';
+        f.append(el('<label class="alab">'+label+field+'</label>'));
+      }
+      f.append(el('<button class="btn-primary">Guardar caso</button>'),el('<button type="button" class="p-sec">Cancelar</button>'));
+      f.lastChild.onclick=cargar;
+      f.onsubmit=async e=>{e.preventDefault();try{await repo.altaManual(Object.fromEntries(new FormData(f)),perfil);cargar()}catch(err){alert(err.message)}};
+      c.replaceChildren(f);
+    };
     const busca=$('#jur-busca'), fest=$('#jur-est');
     busca.addEventListener('input', render); fest.addEventListener('change', render);
     render();
@@ -57,6 +70,7 @@ export async function abrirJuridico(perfil) {
     const fe = $('#jur-est').value;
     let cs = DATA.casos.slice();
     if (q) cs = cs.filter(k=>k.cliente.toLowerCase().includes(q));
+    if (!fe) cs=cs.filter(k=>k.estatus!=='TERMINADO');
     if (fe) cs = cs.filter(k=>k.estatus===fe);
     const box = $('#jur-casos');
     if (!cs.length) { box.innerHTML = '<div class="note" style="text-align:center">Sin casos con ese filtro.</div>'; return; }
@@ -91,6 +105,7 @@ export async function abrirJuridico(perfil) {
     const e = construirCaso(casoRow, bit, conv, pagosConv);
     const col = colDe(e.estatus);
     const sub = el(`<div class="overlay"><div class="ohead"><button class="back">\u2190</button><div class="ot">${casoRow.cliente}</div></div><div class="ocontent">
+      <p class="mt">${casoRow.origen==='MANUAL'?'Alta manual':'Envío de cobranza'} · Expediente ${casoRow.expediente||'—'} · Juzgado ${casoRow.juzgado||'—'} · Tel. ${casoRow.telefono||'—'}</p>
       <div class="jur-saldos">
         <div class="fcard" style="border-left:4px solid var(--steel)"><div class="p-cl">SALDO MONEYCASH</div><div class="num" style="font-size:1.2em;font-weight:700">${money(e.saldoMC)}</div></div>
         <div class="fcard" style="border-left:4px solid var(--red)"><div class="p-cl">SALDO DEMANDA</div><div class="num" style="font-size:1.2em;font-weight:700">${money(e.saldoDemanda)}</div></div>
@@ -103,7 +118,7 @@ export async function abrirJuridico(perfil) {
         ${opera?`<button class="btn-primary" id="j-save">Guardar</button>
         <button class="btn-primary" id="j-visita" style="margin-top:6px;background:var(--steel)">Asignar visita</button>`:''}
       </div>
-      ${opera?`<div class="fcard" style="border-left:4px solid var(--gold)"><div class="fn">Aplicar abono (40% interés / 60% capital)</div>
+      ${opera?`<div class="fcard" style="border-left:4px solid var(--gold)"><div class="fn">Enviar abono a Conciliación</div>
         <div style="display:flex;gap:8px">
           <input class="inp" id="j-abm" type="number" placeholder="Monto" style="flex:1">
           <select class="inp" id="j-abc" style="flex:1"><option value="">Cuenta</option>${BANCOS.map(b=>`<option>${b}</option>`).join('')}</select>
@@ -116,7 +131,7 @@ export async function abrirJuridico(perfil) {
       <div class="jur-sec"><div class="jur-sec-h" data-s="sDat">Datos del cliente <span>\u203A</span></div><div class="jur-sec-b" data-sb="sDat" style="display:none">
         <div style="font-size:.85em;line-height:1.8">Ejecutivo: ${casoRow.ejecutivo||'—'}<br>Capital original: ${money(e.capitalOrig)}<br>Pagado: cap ${money(e.capPagado)} / int ${money(e.intPagado)}<br>Abonos: ${e.nAbonos}</div></div></div>
       <div class="jur-sec"><div class="jur-sec-h" data-s="sBit">Gestión jurídico (${e.bitacora.length}) <span>\u203A</span></div><div class="jur-sec-b" data-sb="sBit" style="display:none">
-        ${e.bitacora.map(b=>`<div class="liqrow"><span style="font-size:.72em;color:var(--slate)">${b.fecha}</span><span style="text-align:right;font-size:.85em">${b.nota}${b.autor?`<div class="mt">${b.autor}</div>`:''}</span></div>`).join('')||'<div class="note">Sin gestiones aún.</div>'}</div></div>
+        ${e.bitacora.map(b=>`<div class="liqrow"><span style="font-size:.72em;color:var(--slate)">${b.fecha}</span><span style="text-align:right;font-size:.85em">${esc(b.nota)}${b.autor?`<div class="mt">${b.autor}</div>`:''}</span></div>`).join('')||'<div class="note">Sin gestiones aún.</div>'}</div></div>
     </div></div>`);
     document.body.appendChild(sub);
     sub.querySelector('.back').addEventListener('click', ()=>sub.remove());
@@ -142,14 +157,14 @@ export async function abrirJuridico(perfil) {
       const conv=q('#j-conv'); if (conv) conv.addEventListener('click', ()=>formConvenio(casoRow, recargar));
       sub.querySelectorAll('[data-pc]').forEach(b=>b.addEventListener('click', async ()=>{
         const p=e.pagosConvenio.find(x=>String(x.nPago)===b.dataset.pc);
-        const cuenta=BANCOS[0]||''; if(!confirm(`¿Registrar pago ${p.nPago} de ${money(p.monto)}?`))return;
-        try{ await repo.pagarConvenioPago(casoRow.cliente, {id:pagosConv.find(x=>x.n_pago===p.nPago).id, nPago:p.nPago, monto:p.monto}, cuenta, perfil); alert('Pago registrado.'); recargar(); }catch(err){ alert(err.message); }
+        const cuenta=q('#j-abc').value; if(!confirm(`¿Registrar pago ${p.nPago} de ${money(p.monto)}?`))return;
+        try{ await repo.pagarConvenioPago(casoRow.cliente, {id:pagosConv.find(x=>x.n_pago===p.nPago).id, nPago:p.nPago, monto:p.monto}, cuenta, perfil); alert('Enviado a Conciliación.'); recargar(); }catch(err){ alert(err.message); }
       }));
     }
   }
 
   async function abonar(caso, q, liquidar, done) {
-    const monto=parseFloat(q('#j-abm').value)||0, cuenta=q('#j-abc').value;
+    const monto=liquidar?caso.saldo_mc:parseFloat(q('#j-abm').value)||0, cuenta=q('#j-abc').value;
     if (monto<=0) { alert('Monto inválido.'); return; }
     if (!cuenta) { alert('Selecciona cuenta.'); return; }
     if (!confirm(`${liquidar?'LIQUIDAR':'Abonar'} ${money(monto)} a ${caso.cliente}?`)) return;
@@ -167,7 +182,7 @@ export async function abrirJuridico(perfil) {
     document.body.appendChild(m);
     m.querySelector('[data-x]').addEventListener('click',()=>m.remove());
     m.querySelector('[data-ok]').addEventListener('click', async ()=>{
-      const monto=parseFloat(m.querySelector('#cv-m').value)||0, num=parseInt(m.querySelector('#cv-n').value)||0, fecha=m.querySelector('#cv-f').value;
+      const monto=liquidar?caso.saldo_mc:parseFloat(m.querySelector('#cv-m').value)||0, num=parseInt(m.querySelector('#cv-n').value)||0, fecha=m.querySelector('#cv-f').value;
       if (monto<=0||num<=0||!fecha) { alert('Llena monto, número de pagos y fecha.'); return; }
       try { const r=await repo.crearConvenio(caso, {monto, numPagos:num, fechaInicio:fecha}, perfil); alert(r.msg); m.remove(); done(); } catch(e){ alert(e.message); }
     });

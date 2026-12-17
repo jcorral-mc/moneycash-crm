@@ -135,7 +135,7 @@ export async function abrirFicha(nombre, perfil) {
 
 // Abre Cartera/Clientes como overlay (desde el inicio agrupado).
 export async function abrirClientes(perfil) {
-  const ov = el(`<div class="overlay"><div class="ohead"><button class="back">←</button><div class="ot">Cartera / Clientes</div></div><div class="ocontent"><div class="loader">Cargando…</div></div></div>`);
+  const ov = el(`<div class="overlay"><div class="ohead"><button class="back">←</button><div class="ot">Clientes</div></div><div class="ocontent"><div class="loader">Cargando…</div></div></div>`);
   document.body.appendChild(ov);
   ov.querySelector('.back').addEventListener('click', () => ov.remove());
   const node = await renderClientes(perfil);

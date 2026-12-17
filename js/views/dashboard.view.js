@@ -1,8 +1,11 @@
 // Inicio / Dashboard — réplica del acomodo del Script (tarjetas financieras + indicadores +
 // alertas por rol + módulos en grupos acordeón con íconos). Estilo CRM nuevo (navy/dorado, SVG de línea).
 import { el, money } from '../lib/dom.js';
-import { construirResumen } from '../services/dashboard.service.js';
-import { fetchCarteraResumen, fetchDesgloseMes, contarPendientesConciliar, contarCasosRevision } from '../repositories/dashboard.repo.js';
+import { menu } from '../services/inicio.service.js';
+import { inicio } from './inicio.view.js';
+import { nuevos,abrirModulo } from './modulos.view.js';
+import { abrirAlta } from './alta.view.js';
+import { contarPendientesConciliar, contarCasosRevision } from '../repositories/dashboard.repo.js';
 import { contarPendientes as contarAutorizaciones } from '../repositories/autorizaciones.repo.js';
 import { abrirConciliacion } from './conciliacion.view.js';
 import { abrirExport } from './export.view.js';
@@ -69,57 +72,11 @@ const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 
 export async function renderDashboard(perfil) {
   const root = el('<div class="view"><div class="loader">Cargando indicadores…</div></div>');
-  const [cartera, des] = await Promise.all([fetchCarteraResumen(), fetchDesgloseMes()]);
-  const r = construirResumen(cartera, des, perfil.rol, perfil.ejecutivo);
-
-  const rol = perfil.rol;
-  const esEjec = rol === 'EJECUTIVO';
-  const finanzas = ['ADMIN','GERENTE','AUX_ADMIN'].includes(rol);
-  const adminAux = ['ADMIN','AUX_ADMIN'].includes(rol);
-  const puedeConciliar = ['ADMIN','GERENTE','AUX_ADMIN'].includes(rol);
-  const veSolic = ['ADMIN','GERENTE'].includes(rol);
-  const veVisitas = ['ADMIN','GERENTE','AUX_ADMIN','JURIDICO','VISITAS'].includes(rol);
-  const veTuberia = ['ADMIN','GERENTE','AUX_ADMIN','EJECUTIVO'].includes(rol);
-  const veJuridico = ['ADMIN','GERENTE','JURIDICO'].includes(rol);
-  const veFin = !['AUX_ADMIN','JURIDICO','VISITAS'].includes(rol);  // tarjetas financieras
-
+  const rol=perfil.rol, puedeConciliar=['ADMIN','GERENTE','AUX_ADMIN'].includes(rol),veSolic=['ADMIN','GERENTE'].includes(rol);
   let pendConc=0, nSol=0, nCasos=0;
   if (puedeConciliar) pendConc = await contarPendientesConciliar();
   if (veSolic) nSol = await contarAutorizaciones();
   if (rol==='GERENTE') nCasos = await contarCasosRevision();
-
-  // ── Tarjetas financieras (4) ──
-  const finHtml = veFin ? `
-    <div class="dash-fin">
-      <div class="ffin" id="f-cartera" style="border-top:3px solid var(--steel);cursor:pointer">
-        <div class="ffin-l">Cartera activa <span style="color:var(--slate)" id="f-arrow">\u203a</span></div>
-        <div class="ffin-v num">${r.numActivos}</div><div class="ffin-s">préstamos activos · toca para indicadores</div>
-      </div>
-      <div class="ffin" style="border-top:3px solid var(--ink)">
-        <div class="ffin-l">Capital colocado</div>
-        <div class="ffin-v num">${money(r.capitalColocado)}</div><div class="ffin-s">capital original vivo</div>
-      </div>
-      <div class="ffin" id="f-cobrado" style="border-top:3px solid var(--green)${esEjec?';cursor:pointer':''}">
-        <div class="ffin-l">Cobrado del mes</div>
-        <div class="ffin-v num" style="color:var(--green)">${money(r.cobradoMes)}</div><div class="ffin-s">${esEjec?'toca para ver detalle':'total recibido (cap + int)'}</div>
-      </div>
-      ${!esEjec ? `<div class="ffin" id="f-balance" style="border-top:3px solid var(--gold);cursor:pointer">
-        <div class="ffin-l">Intereses del mes</div>
-        <div class="ffin-v num" style="color:var(--gold)">${money(r.intCobradoMes)}</div><div class="ffin-s">ingreso real · toca para balance</div>
-      </div>` : `<div class="ffin" style="border-top:3px solid var(--gold)">
-        <div class="ffin-l">Interés cobrado (mes)</div>
-        <div class="ffin-v num" style="color:var(--gold)">${money(r.intCobradoMes)}</div><div class="ffin-s">tu ingreso generado</div>
-      </div>`}
-    </div>
-    <div id="dash-ind" class="fcard" style="display:none;margin-bottom:14px;border-left:3px solid var(--steel)">
-      <div class="ind-h">Indicadores globales</div>
-      <div class="ind-1"><div class="ind-lab">Saldo en capitales activos</div><div class="num" style="font-size:1.2em;font-weight:700;color:var(--navy)">${money(r.capitalColocado)}</div><div class="ind-s">capital original de cada cliente activo</div></div>
-      <div class="ind-2">
-        <div class="liqrow"><span>Capital pendiente</span><b class="num">${money(r.capitalPend)}</b></div>
-        <div class="liqrow"><span>Interés pendiente</span><b class="num" style="color:var(--gold)">${money(r.interesPend)}</b></div>
-        <div class="liqrow" style="border-top:1px solid var(--line);padding-top:6px"><span style="font-weight:600">Deuda total</span><b class="num" style="color:var(--navy)">${money(r.deudaTotal)}</b></div>
-      </div>
-    </div>` : '';
 
   // ── Alertas por rol ──
   const alerta = (id, cls, lab, n, sub) => `<div class="dash-alert ${cls}" id="${id}"><div><div class="al-lab">${lab}</div><div class="al-sub">${sub}</div></div><div class="al-n">${n}</div></div>`;
@@ -128,83 +85,27 @@ export async function renderDashboard(perfil) {
   if (veSolic && nSol>0) alertasHtml += alerta('a-sol','red','Autorizaciones pendientes', nSol, 'Multas, descuentos y movimientos · toca para revisar');
   if (puedeConciliar && pendConc>0) alertasHtml += alerta('a-conc','steel','Pendientes de conciliar', pendConc, 'Pagos esperando validación · toca para conciliar');
 
-  // ── Módulos en grupos acordeón ──
-  const grupos = [
-    { id:'g1', t:'Cobranza', items:[
-      { k:'cartera', t:'Cartera', show:true },
-      { k:'pago', t:'Aplicar pago', show:['ADMIN','GERENTE','EJECUTIVO'].includes(rol) },
-      { k:'americano', t:'Pago americano', show:['ADMIN','GERENTE','EJECUTIVO'].includes(rol) },
-      { k:'cobranza', t:'Cobranza', show:true },
-      { k:'conc', t:'Conciliación', show:puedeConciliar, badge:pendConc },
-      { k:'reactiv', t:'Reactivaciones', show:true },
-      { k:'comision', t:'Mi comisión', show:esEjec },
-    ]},
-    { id:'g2', t:'Finanzas', items:[
-      { k:'bancos', t:'Bancos', show:finanzas },
-      { k:'movs', t:'Movimientos', show:adminAux },
-      { k:'desglose', t:'Desglose', show:true },
-      { k:'acre', t:'Acreedores', show:finanzas },
-      { k:'cuentas', t:'Cuentas', show:finanzas },
-      { k:'balance', t:'Balance del mes', show:['ADMIN','GERENTE','AUX_ADMIN'].includes(rol) },
-      { k:'finanzas', t:'Estado resultados', show:['ADMIN','GERENTE'].includes(rol) },
-    ]},
-    { id:'g3', t:'Gestión', items:[
-      { k:'cotizador', t:'Cotizador', show:true },
-      { k:'tuberia', t:'Tubería', show:veTuberia },
-      { k:'mistuberia', t:'Mi Tubería', show:['ADMIN','GERENTE','EJECUTIVO'].includes(rol) },
-      { k:'juridico', t:'Jurídico', show:veJuridico },
-      { k:'visitas', t:'Visitas', show:veVisitas },
-      { k:'missol', t:'Mis solicitudes', show:['EJECUTIVO','GERENTE'].includes(rol) },
-      { k:'reno', t:'Renovaciones', show:['ADMIN','GERENTE'].includes(rol) },
-      { k:'agenda', t:'Agenda', show:true },
-      { k:'autoriz', t:'Autorizaciones', show:veSolic, badge:nSol },
-    ]},
-    {id:'g5',t:'Seguimiento',items:extras.map(([k,t,,roles])=>({k,t,show:roles.includes(rol)}))},
-    { id:'g4', t:'Admin', items:[
-      { k:'equipo', t:'Equipo', show:rol==='ADMIN' },
-      { k:'avisos', t:'Avisos', show:rol==='ADMIN' },
-      { k:'compen', t:'Compensaciones', show:['ADMIN','GERENTE'].includes(rol) },
-      { k:'export', t:'Exportar', show:adminAux },
-    ]},
-  ];
-  let gruposHtml = '';
-  grupos.forEach((g,gi) => {
-    const vis = g.items.filter(it=>it.show);
-    if (!vis.length) return;
-    const cards = vis.map(it => `<div class="modcard" id="m-${it.k}">
-      ${(it.badge>0)?`<span class="mod-dot"></span>`:''}
-      <div class="mod-ic">${svg(it.k)}</div><div class="mod-t">${it.t}</div></div>`).join('');
-    gruposHtml += `<div class="grp">
-      <div class="grp-h" data-g="${g.id}"><div class="grp-hl">${g.t}<span class="grp-n">${vis.length}</span></div><span class="grp-arr" id="arr-${g.id}">\u25b8</span></div>
-      <div class="grp-body" id="${g.id}" style="display:${gi===0?'grid':'none'}">${cards}</div>
-    </div>`;
-  });
-
-  root.innerHTML = finHtml + alertasHtml + `<div class="dash-modtit">Módulos</div>` + gruposHtml;
-
-  // Indicadores desplegables
-  const fc = root.querySelector('#f-cartera');
-  if (fc) fc.addEventListener('click', () => {
-    const p = root.querySelector('#dash-ind'), a = root.querySelector('#f-arrow');
-    const open = p.style.display!=='none'; p.style.display = open?'none':'block'; if(a) a.textContent = open?'\u203a':'\u2304';
-  });
-  const fb = root.querySelector('#f-balance'); if (fb) fb.addEventListener('click', () => abrirFinanzas(perfil));
-  const fco = root.querySelector('#f-cobrado'); if (fco && esEjec) fco.addEventListener('click', () => abrirDesglose(perfil));
-
+  const grupos=menu(rol);
+  const iconos={pj:'juridico',monitor:'cobranza',refi:'reno',judicial:'juridico',pros:'equipo',citas:'agenda',herr:'cotizador',arr:'cotizador',recibo:'cuentas',sol:'missol',alta:'cartera',nomina:'pago',editor:'cartera',visor:'cuentas',metricas:'finanzas',anual:'balance',cal:'agenda'};
+  const previo=Array.from(document.querySelectorAll('#content details[open]')).map(x=>x.id);
+  const labels=new Map(grupos.flatMap(g=>g[1]));
+  const nav=grupos.map(([titulo,items],idx)=>{
+    const botones=items.map(([k,t])=>'<button class="mod27" id="m-'+k+'">'+svg(iconos[k]||k)+'<span>'+t+'</span>'+((k==='conc'&&pendConc||k==='autoriz'&&nSol)?'<i></i>':'')+'</button>').join('');
+    return '<details id="grupo-'+idx+'" '+(previo.includes('grupo-'+idx)?'open':'')+'><summary>'+titulo+'</summary><div>'+botones+'</div></details>';
+  }).join('');
+  root.innerHTML=alertasHtml+'<nav class="nav27" aria-label="Grupos de módulos">'+nav+'</nav>';
+  await inicio(root,perfil);
+  if(previo.includes('metricas27'))root.querySelector('.met27')?.setAttribute('open','');
   // Alertas
   const ac = root.querySelector('#a-casos'); if (ac) ac.addEventListener('click', () => abrirCobranza(perfil));
   const as = root.querySelector('#a-sol'); if (as) as.addEventListener('click', () => abrirAutorizaciones(perfil, () => reload(perfil)));
   const acc = root.querySelector('#a-conc'); if (acc) acc.addEventListener('click', () => abrirConciliacion(perfil, () => reload(perfil)));
 
-  // Acordeón de grupos
-  root.querySelectorAll('.grp-h').forEach(h => h.addEventListener('click', () => {
-    const id=h.dataset.g, b=root.querySelector('#'+id), a=root.querySelector('#arr-'+id);
-    const open=b.style.display!=='none'; b.style.display=open?'none':'grid'; a.textContent=open?'\u25b8':'\u25be';
-  }));
-
   // Módulos
   const on = (k, fn) => { const b=root.querySelector('#m-'+k); if (b) b.addEventListener('click', fn); };
   for(const [k] of extras)on(k,()=>abrirExtra(k,perfil));
+  for(const k of nuevos)on(k,()=>abrirModulo(k,labels.get(k),perfil,()=>reload(perfil)));
+  on('alta',()=>abrirAlta(perfil,()=>reload(perfil)));
   on('cartera', ()=>abrirClientes(perfil));
   on('pago', ()=>abrirAplicarPago('', perfil, ()=>reload(perfil)));
   on('americano', ()=>abrirPagoAmericano('', perfil, ()=>reload(perfil)));

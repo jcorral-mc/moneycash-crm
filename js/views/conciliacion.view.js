@@ -1,7 +1,7 @@
 // Vista Conciliación (réplica de conciliarPago + monitor). Aprobar/Rechazar pagos pendientes.
 import { el, money } from '../lib/dom.js';
 import { fetchCartera, fetchCalendarioCliente } from '../repositories/clientes.repo.js';
-import { fetchPendientes, marcarPendiente, ejecutarPlan } from '../repositories/conciliacion.repo.js';
+import { conciliarJuridico, fetchPendientes, marcarPendiente, ejecutarPlan } from '../repositories/conciliacion.repo.js';
 import { planAplicarPago } from '../services/conciliacion.service.js';
 import { logAudit } from '../lib/audit.js';
 
@@ -44,6 +44,11 @@ export async function abrirConciliacion(perfil, onDone) {
   async function aprobar(id, pend, masivo) {
     const p = pend.find(x => String(x.id) === String(id)); if (!p) return;
     try {
+      if(p.tipo==='JURIDICO'){
+        await conciliarJuridico(p.id,perfil);
+        if(!masivo){alert('Recuperación aplicada.');pinta()}
+        return;
+      }
       const carteras = await fetchCartera();
       const cRow = carteras.find(x => norm(x.nombre) === norm(p.cliente));
       if (!cRow) throw new Error('Cliente no encontrado al aplicar.');
@@ -53,7 +58,7 @@ export async function abrirConciliacion(perfil, onDone) {
       await logAudit(perfil, 'CONCILIACION_APLICADA', p.cliente, `${plan.detalle} · saldo→${plan.saldo}`);
       if (!masivo) { alert('✅ ' + plan.detalle); pinta(); }
     } catch (e) {
-      if (!masivo) alert('❌ ' + (e.message||'No se pudo aplicar.'));
+      alert(p.cliente+' · ' + (e.message||'No se pudo aplicar.'));
     }
   }
   pinta();

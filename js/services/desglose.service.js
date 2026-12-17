@@ -1,3 +1,4 @@
+import {esJuridico} from './juridico.service.js';
 // Lógica de Desglose — réplica de la pantalla del Script (obtenerDesglose + filtros).
 // Carga del mes (rol/ejecutivo) + filtros (ejecutivo/banco/periodo/cliente) + agrupado por día.
 import { norm } from '../lib/dom.js';
@@ -20,6 +21,7 @@ export function construirDesglose(desglose, filtros={}, rol, ejecutivoSesion) {
   const hISO = hoyISO();
 
   for (const r of (desglose||[])) {
+    if(esJuridico(r))continue;
     if (!enMes(r.fecha, yyMM)) continue;
     // Catálogos del mes (para los selects), antes de aplicar filtros de ejecutivo/banco
     if (r.ejecutivo) ejecsSet.add(String(r.ejecutivo));

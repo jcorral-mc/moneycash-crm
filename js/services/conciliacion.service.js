@@ -7,7 +7,7 @@ import {pronto} from './pronto.service.js';
 export function planAplicarPago(carteraRow, calRows, p) {
   const tipo = U(p.tipo);
   if (/^AM_|AMERICANO/.test(tipo)) return aplicarAmericano(carteraRow, calRows, p);
-  if (/JURIDICO/.test(tipo)) throw new Error('Abono jurídico: se aplica en el módulo Jurídico.');
+  if (/JURIDICO/.test(tipo)) throw new Error('Abono jurídico: requiere conciliación jurídica.');
   if (tipo === 'COMBO') throw new Error('Combinación de pagos: se aplica en su módulo.');
 
   const cal = (calRows||[]).slice().sort((a,b)=>(a.n_pago||0)-(b.n_pago||0));

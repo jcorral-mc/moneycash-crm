@@ -11,7 +11,7 @@ const U = s => String(s||'').toUpperCase();
 
 export async function abrirAplicarPago(nombre, perfil, onDone) {
   const ov = el(`<div class="overlay">
-    <div class="ohead"><button class="back">\u2190</button><div class="ot">Aplicar pago</div></div>
+    <div class="ohead"><button class="back">\u2190</button><div class="ot">Pago regular</div></div>
     <div class="ocontent">
       <label class="alab">Buscar cliente</label>
       <input class="inp" id="p-busca" placeholder="Escribe el nombre\u2026" autocomplete="off">

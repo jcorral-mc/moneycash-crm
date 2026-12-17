@@ -1,7 +1,8 @@
-// Repositorio de Jurídico — casos, abonos (40/60), convenios, bitácora, diligencias.
+// Repositorio de Jurídico — casos, abonos, convenios, bitácora, diligencias.
+import { fechaLocal } from '../services/pronto.service.js';
 import { db } from '../lib/supabase.js';
 import { logAudit } from '../lib/audit.js';
-import { agregarMovimientoBanco } from './bancos.repo.js';
+
 import { planAbono, planConvenio, JUR_ESTADOS } from '../services/juridico.service.js';
 
 const money = n => '$'+Number(n||0).toLocaleString('es-MX',{maximumFractionDigits:0});
@@ -27,43 +28,54 @@ export async function fetchPagosConvenio(cliente) {
   return data || [];
 }
 
-/** Mover un cliente a jurídico (alta de caso con saldo congelado). */
-export async function agregarCaso(d, perfil) {
-  const cliente = String(d.cliente||'').trim();
-  if (!cliente) throw new Error('Falta el cliente.');
-  const saldo = parseFloat(d.saldoMC)||0;
-  const { error } = await db.from('cartera_juridico').insert({
-    cliente, ejecutivo:String(d.ejecutivo||'JURIDICO'), frecuencia:String(d.frecuencia||''),
-    capital_orig:parseFloat(d.capitalOrig)||0, saldo_mc:saldo, cap_pagado:0, int_pagado:0, n_abonos:0,
-    saldo_demanda:saldo, estatus:'SIN PRESENTAR', fecha_ingreso:new Date().toISOString().slice(0,10), notas:String(d.notas||''),
-  });
-  if (error) throw error;
-  await db.from('cartera_juridico_bitacora').insert({ cliente, autor:(perfil&&perfil.email)||'(sistema)', estatus:'SIN PRESENTAR', nota:'Caso recibido de cobranza. '+(d.nota||'') });
-  await logAudit(perfil, 'JURIDICO_ALTA_CASO', cliente, 'saldo '+money(saldo));
-  return { ok:true, msg:'✅ Caso agregado a jurídico.' };
+async function crearCaso(datos,perfil,nota){
+ const {cliente,estatus}=datos;
+ if((await fetchCarteraJuridico()).some(c=>c.cliente.toUpperCase()===cliente.toUpperCase()))throw Error('Ya existe un expediente');
+ await db.from('cartera_juridico').insert({...datos,ejecutivo:'JURIDICO',fecha_envio:fechaLocal(),n_abonos:0});
+ await db.from('cartera_juridico_bitacora').insert({cliente,autor:perfil.email,estatus,nota});
+ await logAudit(perfil,'JURIDICO_ALTA_CASO',cliente,datos.origen);
 }
 
-/** Abono jurídico 40/60 (o liquidación). Reduce el saldo del caso y afecta el banco. */
-export async function abonarJuridico(caso, d, perfil) {
-  const plan = planAbono(caso, d.monto, d.liquidar);
-  const { error } = await db.from('cartera_juridico').update({
-    saldo_demanda: plan.nuevoSaldo,
-    cap_pagado: (Number(caso.cap_pagado)||0) + plan.cap,
-    int_pagado: (Number(caso.int_pagado)||0) + plan.int,
-    n_abonos: (Number(caso.n_abonos)||0) + 1,
-  }).eq('id', caso.id);
-  if (error) throw error;
-  if (d.cuenta) {
-    await agregarMovimientoBanco({ tipo:'INGRESO', cuenta:d.cuenta, monto:plan.monto,
-      concepto:'Abono jurídico '+caso.cliente, origen:'JURIDICO', obs:(plan.esLiquidar?'Liquidación':'Abono')+' jurídico' }, perfil);
-  }
-  const detalle = (plan.esLiquidar?'Liquidación':'Abono')+' jurídico: '+money(plan.monto)+' (cap '+money(plan.cap)+' + int '+money(plan.int)+')';
-  // Desglose: el interés jurídico (40%) es INGRESO de P&L; el capital es retorno (no ingreso).
-  await db.from('desglose').insert({ fecha:new Date().toISOString().slice(0,10), cliente:caso.cliente,
-    ejecutivo:String(caso.ejecutivo||'').toUpperCase(), pago:plan.monto, capital:plan.cap, interes:plan.int, tipo:'JURIDICO' });
-  await db.from('cartera_juridico_bitacora').insert({ cliente:caso.cliente, autor:(perfil&&perfil.email)||'', estatus:caso.estatus, nota:detalle });
-  await logAudit(perfil, 'JURIDICO_ABONO', caso.cliente, detalle+' · saldo→'+plan.nuevoSaldo);
-  return { ok:true, msg:'✅ '+detalle+'. Saldo: '+money(plan.nuevoSaldo) };
+export async function trasladar(cliente,perfil){
+ if(!['ADMIN','JURIDICO'].includes(perfil.rol))throw Error('Sin permiso para autorizar el envío');
+ const {data:rows}=await db.from('cartera').select('*').eq('nombre',cliente).gt('saldo',0);
+ if(rows.length!==1)throw Error('Se necesita un crédito activo identificable');
+ const c=rows[0],saldo=Math.round(c.saldo),fecha=fechaLocal();
+ const {data:historial}=await db.from('calendarios').select('*').eq('cliente',cliente);
+ const pendiente=+c.saldo_capital>0?+c.saldo_capital:Math.max(0,c.capital-(+c.cap_pagado||0));
+ await crearCaso({cliente,origen:'COBRANZA',estatus:'SIN PRESENTAR',ejecutivo_origen:c.ejecutivo,cartera:c.cartera,
+   capital_orig:c.capital,capital_enviado:Math.round(pendiente),saldo_mc:saldo,saldo_enviado:saldo,saldo_demanda:null,historial},perfil,'Recibido de cobranza');
+ await db.from('liquidados').insert({cliente,fecha,capital:c.capital,ejecutivo:c.ejecutivo,cartera:c.cartera,saldo,tipo:'JURIDICO',surtimiento:c.surtimiento});
+ await db.from('cartera').delete().eq('id',c.id);
+ await db.from('calendarios').delete().eq('cliente',cliente);
+ await db.from('calendarios').insert({cliente,fecha,n_pago:1,monto_puntual:saldo,monto_impuntual:saldo,capital:saldo,interes:0,pagado:0,estatus:'PENDIENTE'});
+ await db.from('revision_cobranza').update({estatus:'RESUELTO'}).eq('cliente',cliente).eq('estatus','EN AUTORIZACION');
+}
+
+export async function altaManual(d,perfil){
+ if(perfil.rol!=='JURIDICO'||!perfil.alta_juridica)throw Error('Sin permiso para alta manual');
+ const cliente=d.cliente.trim().toUpperCase().replace(/\s+/g,' '),tel=(d.telefono||'').replace(/[()\s-]/g,'');
+ if(!/^\p{L}[\p{L}\p{M} .’'-]{3,139}$/u.test(cliente)||!cliente.includes(' '))throw Error('Escribe el nombre completo');
+ if(!/^\d{1,10}$/.test(d.saldoMC)||+d.saldoMC<=0||d.demanda&&!/^\d{1,10}$/.test(d.demanda))throw Error('Usa pesos enteros y saldo positivo');
+ if(!JUR_ESTADOS.includes(d.estatus)||['TERMINADO','CONVENIO'].includes(d.estatus))throw Error('Etapa no disponible');
+ if(tel&&!/^\d{10}$/.test(tel)||d.juzgado&&!/^([1-9]|1\d|20)$/.test(d.juzgado)||d.expediente&&!/^[\p{L}\p{N}][\p{L}\p{N} ./-]{0,79}$/u.test(d.expediente))throw Error('Revisa teléfono, juzgado y expediente');
+ if((d.nota||'').length>1000)throw Error('Máximo 1000 caracteres');
+ await crearCaso({cliente,origen:'MANUAL',saldo_mc:+d.saldoMC,saldo_demanda:d.demanda?+d.demanda:null,estatus:d.estatus,telefono:tel,expediente:d.expediente,juzgado:d.juzgado},perfil,d.nota||'Alta manual');
+}
+
+export async function abonarJuridico(caso,d,perfil){
+ const actual=await fetchCaso(caso.id);
+ const {monto}=planAbono(actual,d.monto,d.liquidar);
+ const banco=(await db.from('bancos').select('*').eq('cuenta',d.cuenta).maybeSingle()).data;
+ if(!banco||banco.activo===false)throw Error('Selecciona una cuenta activa');
+ const {error}=await db.from('pagos_pendientes').insert({
+   cliente:actual.cliente,caso_id:actual.id,convenio_pago_id:d.convenioId,fecha:fechaLocal(),
+   cuenta:banco.cuenta,forma_pago:d.forma||'',tipo:'JURIDICO',ejecutivo:'JURIDICO',
+   estatus:'PENDIENTE',monto,capital:0,interes:monto
+ });
+ if(error)throw error;
+ await logAudit(perfil,'JURIDICO_PENDIENTE',actual.cliente,money(monto));
+ return {ok:true,msg:'Abono enviado a Conciliación. El saldo cambia al aprobarlo.'};
 }
 
 export async function agregarNota(cliente, nota, perfil) {
@@ -78,6 +90,7 @@ export async function actualizarCaso(caso, d, perfil) {
   const upd = {};
   if (d.estatus) { if (JUR_ESTADOS.indexOf(d.estatus)<0) throw new Error('Estatus inválido.'); upd.estatus = d.estatus; }
   if (d.proxDiligencia !== undefined) upd.prox_diligencia = d.proxDiligencia || null;
+  if(upd.estatus==='TERMINADO')upd.prox_diligencia=null;
   if (d.saldoDemanda !== undefined && d.saldoDemanda !== '') upd.saldo_demanda = parseFloat(d.saldoDemanda)||0;
   if (!Object.keys(upd).length) return { ok:true };
   await db.from('cartera_juridico').update(upd).eq('id', caso.id);
@@ -103,13 +116,8 @@ export async function crearConvenio(caso, d, perfil) {
   return { ok:true, msg:'✅ Convenio creado.' };
 }
 
-/** Registrar pago de un convenio + afectar banco. */
-export async function pagarConvenioPago(cliente, pago, cuenta, perfil) {
-  await db.from('pagos_convenio').update({ pagado:pago.monto, estatus:'PAGADO' }).eq('id', pago.id);
-  if (cuenta) {
-    await agregarMovimientoBanco({ tipo:'INGRESO', cuenta, monto:pago.monto, concepto:'Convenio '+cliente+' pago '+pago.nPago, origen:'JURIDICO', obs:'Pago de convenio' }, perfil);
-  }
-  await db.from('cartera_juridico_bitacora').insert({ cliente, autor:(perfil&&perfil.email)||'', estatus:'CONVENIO', nota:'Pago '+pago.nPago+' del convenio recibido: '+money(pago.monto) });
-  await logAudit(perfil, 'JURIDICO_CONVENIO_PAGO', cliente, 'pago '+pago.nPago+' · '+money(pago.monto));
-  return { ok:true, msg:'✅ Pago de convenio registrado.' };
+
+export async function pagarConvenioPago(cliente,pago,cuenta,perfil){
+ const caso=(await fetchCarteraJuridico()).find(c=>c.cliente===cliente);
+ return abonarJuridico(caso,{monto:pago.monto,cuenta,convenioId:pago.id},perfil);
 }

@@ -1,9 +1,7 @@
-// Lógica de Jurídico — RÉPLICA del módulo jurídico del Script.
-// Abono jurídico: 40% interés / 60% capital (JUR_INTERES=0.40, JUR_CAPITAL=0.60).
 import { norm } from '../lib/dom.js';
 
-export const JUR_ESTADOS = ['SIN PRESENTAR','DEMANDA PRESENTADA','CONVENIO','ESPERANDO FECHA','JUICIO','NO LOCALIZADO','BUSQUEDA','DILIGENCIA PROXIMA'];
-export const JUR_INTERES = 0.40, JUR_CAPITAL = 0.60;
+export const JUR_ESTADOS = ['SIN PRESENTAR','SIN ASIGNAR','POR PRESENTAR','DEMANDA PRESENTADA','CONVENIO','ESPERANDO FECHA','JUICIO','NO LOCALIZADO','BUSQUEDA','DILIGENCIA PROXIMA','TERMINADO'];
+
 
 /** RÉPLICA de obtenerCarteraJuridico: lista de casos + dashboard (conteos por estatus, deuda en demanda). */
 export function construirCartera(casos) {
@@ -43,25 +41,22 @@ export function construirCaso(caso, bitacora, convenios, pagosConvenio) {
   };
 }
 
-/** RÉPLICA del reparto del abono jurídico (40/60, o liquidación). */
-export function planAbono(caso, monto, liquidar) {
-  monto = Math.round((parseFloat(monto)||0));
-  if (monto<=0) throw new Error('Monto inválido.');
-  const saldo = Number(caso.saldo_demanda)||0;
-  if (saldo<=0) throw new Error('El caso ya está en ceros.');
-  const esLiquidar = liquidar===true || monto>=saldo;
-  let cap, int, nuevoSaldo;
-  if (esLiquidar) {
-    const capPend = Math.max(0, (Number(caso.capital_orig)||0) - (Number(caso.cap_pagado)||0));
-    cap = Math.min(Math.round(capPend), monto);
-    int = Math.max(0, monto - cap);
-    nuevoSaldo = 0;
-  } else {
-    int = Math.round(monto*JUR_INTERES);
-    cap = Math.round(monto*JUR_CAPITAL);
-    nuevoSaldo = Math.max(0, saldo - monto);
-  }
-  return { monto, cap, int, nuevoSaldo, esLiquidar };
+
+export function planAbono(caso, valor, liquidar=false) {
+ const monto=Math.round(Number(valor)),saldo=Number(caso?.saldo_mc);
+ if(!Number.isFinite(monto)||monto<=0)throw Error('Monto inválido');
+ if(!(saldo>0)||monto>saldo||liquidar&&monto!==saldo)throw Error('Revisa el saldo de Money Cash');
+ return {monto,cap:0,int:monto,nuevoSaldo:saldo-monto,esLiquidar:monto===saldo};
+}
+
+export const esJuridico=p=>[p.tipo,p.ejecutivo].some(x=>norm(x)==='JURIDICO');
+export const capitalCaso=c=>c.origen==='MANUAL'?0:Math.round(+c.capital_inicial||+c.capital_enviado||+c.capital_liquidado||0);
+export function esRecuperacion(p,casos){
+ return +p.pago>0&&(esJuridico(p)||casos.some(c=>c.origen!=='MANUAL'&&c.fecha_envio&&p.fecha>=c.fecha_envio&&norm(c.cliente)===norm(p.cliente)));
+}
+export function bonoLegal(neto,mes){
+ const tasa=neto<35000?0:mes>='2026-12'?.10:neto>=75000?.15:neto>=50000?.10:.05;
+ return {tasa,bono:Math.round(neto*tasa),falta:Math.max(0,35000-neto)};
 }
 
 /** RÉPLICA de crearConvenio: mini calendario mensual. */

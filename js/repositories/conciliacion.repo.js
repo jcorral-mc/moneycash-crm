@@ -9,6 +9,15 @@ export async function fetchPendientes() {
 }
 
 export async function marcarPendiente(id, estatus, por) {
+  if(estatus==='RECHAZADO'){
+    const tarea=cola.then(async()=>{
+      const {data:p}=await db.from('pagos_pendientes').select('*').eq('id',id).maybeSingle();
+      if(p?.estatus!=='PENDIENTE')throw Error('El pago ya fue resuelto');
+      await db.from('pagos_pendientes').update({estatus,conciliado_por:por}).eq('id',id);
+    });
+    cola=tarea.catch(()=>{});
+    return tarea;
+  }
   const { error } = await db.from('pagos_pendientes').update({ estatus, conciliado_por: por||'' }).eq('id', id);
   if (error) throw error;
 }
@@ -66,12 +75,52 @@ let cola=Promise.resolve();
 export function ejecutarPlan(plan,carteraId,pendienteId,por){
  const tarea=cola.then(async()=>{
    const {data:p}=await db.from('pagos_pendientes').select('*').eq('id',pendienteId).maybeSingle();
-   if(p?.estatus!=='PENDIENTE'||p.cliente!==plan.cliente)throw Error('El pago no está pendiente');
+   if(p?.estatus!=='PENDIENTE'||p.tipo==='JURIDICO'||p.cliente!==plan.cliente)throw Error('El pago no está pendiente');
    if(plan.cuenta){
      const {data:b}=await db.from('bancos').select('*').ilike('cuenta',plan.cuenta).maybeSingle();
      if(!b||b.activo===false)throw Error('Cuenta no disponible');
    }
    return aplicar(plan,carteraId,pendienteId,por);
+ });
+ cola=tarea.catch(()=>{});
+ return tarea;
+}
+
+import {planAbono} from '../services/juridico.service.js';
+import {fetchCaso} from './juridico.repo.js';
+import {logAudit} from '../lib/audit.js';
+
+export function conciliarJuridico(id,perfil){
+ if(!['ADMIN','GERENTE','AUX_ADMIN'].includes(perfil?.rol))return Promise.reject(Error('Sin permiso de conciliación'));
+ const tarea=cola.then(async()=>{
+   const {data:p}=await db.from('pagos_pendientes').select('*').eq('id',id).maybeSingle();
+   if(p?.estatus!=='PENDIENTE'||p.tipo!=='JURIDICO')throw Error('El abono no está pendiente');
+   const c=await fetchCaso(p.caso_id);
+   if(c?.cliente!==p.cliente)throw Error('Caso no encontrado');
+   const {monto,nuevoSaldo}=planAbono(c,p.monto);
+   const {data:b}=await db.from('bancos').select('*').eq('cuenta',p.cuenta).maybeSingle();
+   if(!b||b.activo===false)throw Error('Cuenta no disponible');
+   if(p.convenio_pago_id){
+     const {data:f}=await db.from('pagos_convenio').select('*').eq('id',p.convenio_pago_id).maybeSingle();
+     if(f?.estatus!=='PENDIENTE'||f.cliente!==p.cliente)throw Error('Revisa el convenio');
+     await db.from('pagos_convenio').update({pagado:monto,estatus:'PAGADO'}).eq('id',f.id);
+   }
+   const {cliente,cuenta,fecha,forma_pago}=p;
+   const {data:filas}=await db.from('calendarios').select('*').eq('cliente',cliente).order('fecha');
+   let resta=monto;
+   for(const f of filas){
+     if(!['PENDIENTE','PARCIAL'].includes(f.estatus))continue;
+     const abono=Math.min(resta,Math.max(0,+f.monto_puntual-(+f.pagado||0)));
+     resta-=abono;
+     const pagado=(+f.pagado||0)+abono;
+     if(abono||!nuevoSaldo)await db.from('calendarios').update({pagado,estatus:!nuevoSaldo||pagado>=f.monto_puntual?'PAGADO':'PARCIAL'}).eq('id',f.id);
+   }
+   await db.from('cartera_juridico').update({saldo_mc:nuevoSaldo,n_abonos:(+c.n_abonos||0)+1,int_pagado:(+c.int_pagado||0)+monto}).eq('id',c.id);
+   await agregarMovimientoBanco({tipo:'INGRESO',cuenta,monto,fecha,concepto:'Recuperación '+cliente,origen:'JURIDICO'},perfil);
+   await db.from('desglose').insert({cliente,banco_id:b.id,fecha,forma_pago,pago:monto,capital:0,interes:monto,ejecutivo:'JURIDICO',tipo:'JURIDICO'});
+   await marcarPendiente(id,'APLICADO',perfil.email);
+   await db.from('cartera_juridico_bitacora').insert({cliente,autor:perfil.email,nota:'Recuperación conciliada $'+monto});
+   await logAudit(perfil,'JURIDICO_CONCILIADO',cliente,String(monto));
  });
  cola=tarea.catch(()=>{});
  return tarea;

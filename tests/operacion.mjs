@@ -118,3 +118,76 @@ test('Apertura excluye C2',()=>{
  const x={fecha:'2026-12-01',ejecutivo:'A',banco:'APERTURA',interes:600};
  assert.equal(aperturaCobrada([x,{...x,cartera:'C2'}],'A','2026-12').total,600)
 });
+
+import {menu,resumenMes} from '../js/services/inicio.service.js';
+import {bonoLegal,planAbono} from '../js/services/juridico.service.js';
+import {abonarJuridico,altaManual,fetchCaso} from '../js/repositories/juridico.repo.js';
+import {conciliarJuridico} from '../js/repositories/conciliacion.repo.js';
+import {aprobar} from '../js/repositories/autorizaciones.repo.js';
+const admin27={rol:'ADMIN',email:'admin@example.invalid'};
+test('Inicio por permisos y tres secciones',()=>{
+ assert.deepEqual(menu('ADMIN').map(g=>g[1].length),[11,21,11]);
+ assert.ok(!menu('EJECUTIVO').flat(2).includes('juridico'));
+});
+test('Bono neto desde diciembre, umbral inclusivo',()=>{
+ assert.equal(bonoLegal(34999,'2026-12').falta,1);
+ assert.equal(bonoLegal(34999,'2026-12').bono,0);
+ assert.equal(bonoLegal(35000,'2026-12').bono,3500);
+ assert.equal(bonoLegal(35000,'2026-11').bono,1750);
+ assert.equal(bonoLegal(80000,'2027-01').bono,8000);
+});
+test('Jurídico mensual distingue envío, recuperación, gastos, liquidación y cartera heredada',()=>{
+ const fecha='2026-12-02';
+ const r=resumenMes({cartera_juridico:[{cliente:'A',fecha_envio:fecha,capital_inicial:14000,capital_enviado:12000,saldo_mc:9000},{cliente:'B',fecha_envio:'2026-09-12',capital_enviado:8000},{cliente:'C',origen:'MANUAL',fecha_envio:fecha,capital_enviado:3000}],
+ desglose:[{cliente:'A',fecha,tipo:'JURIDICO',pago:10000,interes:10000},{cliente:'B',fecha,pago:29000},{cliente:'C',fecha,ejecutivo:'JURIDICO',pago:10000}],
+ movimientos:[{fecha,tipo:'EGRESO',origen:'JURIDICO',monto:600}],liquidados:[{fecha,tipo:'JURIDICO',capital:17000}]},'2026-12');
+ assert.deepEqual([r.enviado,r.recuperado,r.incentivo.bono,r.balance.ingresos,r.balance.gastos,r.neto],[14000,49000,3500,0,600,-17000]);
+});
+test('Conciliar un abono una sola vez, saldo MC y banco separados de la demanda',async()=>{
+ const c=await fetchCaso(1),cuenta='BANCO DEMO',saldo=async()=>(await tabla('bancos')).find(b=>b.cuenta===cuenta).saldo_sistema;
+ const inicial=await saldo();
+ assert.throws(()=>planAbono(c,15001));
+ assert.throws(()=>planAbono(c,500,true));
+ await assert.rejects(abonarJuridico(c,{monto:500},admin27));
+ await abonarJuridico(c,{monto:2000,cuenta},admin27);
+ assert.equal(await saldo(),inicial);
+ assert.equal((await fetchCaso(1)).saldo_mc,15000);
+ const id=(await fetchPendientes()).find(p=>p.caso_id===1).id;
+ const results=await Promise.allSettled([conciliarJuridico(id,admin27),conciliarJuridico(id,admin27)]);
+ assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
+ const caso=await fetchCaso(1);
+ assert.deepEqual([caso.saldo_mc,caso.saldo_demanda,await saldo()],[13000,22000,inicial+2000]);
+ const p=(await tabla('desglose')).at(-1);
+ assert.deepEqual([p.capital,p.interes,p.pago],[0,2000,2000]);
+ await abonarJuridico(caso,{monto:13000,cuenta,liquidar:true},admin27);
+ await conciliarJuridico((await fetchPendientes()).find(p=>p.caso_id===1).id,admin27);
+ assert.equal((await fetchCaso(1)).saldo_mc,0);
+ assert.equal((await tabla('calendarios')).find(f=>f.cliente===c.cliente).estatus,'PAGADO');
+});
+test('Alta manual restringida y sin envío',async()=>{
+ const d={cliente:'EJEMPLO PRUEBAS',saldoMC:'12345',estatus:'SIN ASIGNAR'};
+ await assert.rejects(altaManual(d,admin27));
+ await altaManual(d,{rol:'JURIDICO',alta_juridica:true});
+ assert.equal((await tabla('cartera_juridico')).at(-1).origen,'MANUAL');
+});
+test('Autorizar traspaso conserva historial y unifica el calendario',async()=>{
+ const cliente='DEMO DELTA',tipo='JURIDICO';
+ await db.from('autorizaciones').insert({tipo,referencia:cliente,estatus:'PENDIENTE'});
+ const id=(await tabla('autorizaciones')).at(-1).id;
+ await aprobar({id,tipo},admin27);
+ assert.equal((await tabla('cartera')).some(c=>c.nombre===cliente),false);
+ const c=(await tabla('cartera_juridico')).at(-1);
+ assert.equal(c.historial.length,10);
+ assert.deepEqual((await tabla('calendarios')).filter(x=>x.cliente===cliente).map(x=>x.monto_puntual),[15000]);
+ await assert.rejects(aprobar({id,tipo},admin27));
+});
+import {marcarPendiente} from '../js/repositories/conciliacion.repo.js';
+test('Rechazar un abono no afecta el saldo ni permite aprobación posterior',async()=>{
+ const c=(await tabla('cartera_juridico')).find(x=>x.origen==='MANUAL');
+ await abonarJuridico(c,{cuenta:'CAJA DEMO',monto:500},admin27);
+ const id=(await fetchPendientes()).find(p=>p.caso_id===c.id).id;
+ await assert.rejects(conciliarJuridico(id,{rol:'JURIDICO'}));
+ await marcarPendiente(id,'RECHAZADO',admin27.email);
+ await assert.rejects(conciliarJuridico(id,admin27));
+ assert.equal((await fetchCaso(c.id)).saldo_mc,c.saldo_mc);
+});

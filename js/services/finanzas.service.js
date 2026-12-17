@@ -1,3 +1,4 @@
+import {esJuridico} from './juridico.service.js';
 // Lógica de Finanzas — Estado de resultados (P&L) del mes.
 // INGRESOS reales = intereses + multas + comisión de apertura (+ entradas extraordinarias).
 // EGRESOS = gastos fijos + varios + nómina + intereses a inversionistas + diligencias.
@@ -14,6 +15,7 @@ export function construirBalance(desglose, movimientos, cartera, bancos, mes, an
   // INGRESOS
   let intereses=0, multas=0, capitalRecuperado=0, comision=0;
   for (const r of (desglose||[])) {
+    if(esJuridico(r))continue;
     if (!enMes(r.fecha, yyMM)) continue;
     const tipo=String(r.tipo||'').toUpperCase();
     if(tipo==='APERTURA')comision+=Number(r.interes)||0;
@@ -26,7 +28,7 @@ export function construirBalance(desglose, movimientos, cartera, bancos, mes, an
   let otrosIngresos=0;
   for (const r of (movimientos||[])) {
     if (!enMes(r.fecha, yyMM)) continue;
-    const o = String(r.origen||'').toUpperCase(); const monto = Number(r.monto)||0;
+    const o = r.origen==='JURIDICO'&&r.tipo==='EGRESO'?'DILIGENCIAS':String(r.origen||'').toUpperCase(); const monto = Number(r.monto)||0;
     if (egr[o] !== undefined) egr[o] += monto;
     else if (o === 'ENTRADAS EXTRAORDINARIAS') otrosIngresos += monto;
   }

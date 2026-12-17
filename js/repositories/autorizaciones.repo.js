@@ -1,3 +1,4 @@
+import {trasladar} from './juridico.repo.js';
 // Repositorio de Autorizaciones — bandeja unificada; aprobar/rechazar despacha por tipo.
 import { db } from '../lib/supabase.js';
 import { logAudit } from '../lib/audit.js';
@@ -17,6 +18,11 @@ export async function aprobar(item, perfil) {
     await db.from('solicitudes_multa').update({ estatus:'APROBADO' }).eq('id', item.id);
     await logAudit(perfil, 'MULTA_APROBADA', item.raw.cliente||'', item.descripcion);
     return { ok:true, msg:'✅ Multa autorizada. Se cobrará al conciliar el pago.' };
+  }
+  if(item.tipo==='JURIDICO'){
+    const {data:a}=await db.from('autorizaciones').select('*').eq('id',item.id).maybeSingle();
+    if(a?.estatus!=='PENDIENTE'||a.tipo!=='JURIDICO')throw Error('Envío no disponible');
+    await trasladar(a.referencia,perfil);
   }
   // autorización: banco → ejecuta; otras → marca aprobada
   if (item.esBanco || TIPOS_BANCO.includes(String(item.tipo).toUpperCase())) {

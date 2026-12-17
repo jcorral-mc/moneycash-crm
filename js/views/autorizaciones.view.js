@@ -10,7 +10,7 @@ const BADGE = {
 };
 
 export async function abrirAutorizaciones(perfil, onChange) {
-  if (!['ADMIN','GERENTE'].includes(perfil.rol)) { alert('Solo Admin/Gerente resuelven solicitudes.'); return; }
+  if (!['ADMIN','GERENTE','JURIDICO'].includes(perfil.rol)) { alert('Solo Admin/Gerente resuelven solicitudes.'); return; }
   const ov = el(`<div class="overlay"><div class="ohead"><button class="back">\u2190</button><div class="ot">Solicitudes</div></div><div class="ocontent"><div class="loader">Cargando solicitudes\u2026</div></div></div>`);
   document.body.appendChild(ov);
   const c = ov.querySelector('.ocontent');
@@ -19,7 +19,7 @@ export async function abrirAutorizaciones(perfil, onChange) {
   async function cargar() {
     c.innerHTML = '<div class="loader">Cargando solicitudes\u2026</div>';
     const { autorizaciones, solicitudesMulta } = await repo.fetchPendientes();
-    const { items, total } = construirBandeja(autorizaciones, solicitudesMulta);
+    const { items, total } = construirBandeja(autorizaciones.filter(a=>perfil.rol==='JURIDICO'?a.tipo==='JURIDICO':perfil.rol==='ADMIN'||a.tipo!=='JURIDICO'), perfil.rol==='JURIDICO'?[]:solicitudesMulta);
     if (!total) { c.innerHTML = '<div class="note" style="text-align:center;color:var(--green);font-weight:600;padding:20px">No hay solicitudes pendientes.</div>'; return; }
 
     // Datos del cliente para los descuentos (saldo/capital/interés)

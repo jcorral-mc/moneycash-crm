@@ -1,3 +1,4 @@
+import {esJuridico} from './juridico.service.js';
 // Lógica del Balance del mes — réplica de balanceDetalle del Script.
 // INGRESOS = interés cobrado (por ejecutivo) + multas + comisión de apertura.
 // GASTOS  = movimientos por tipo (nómina, intereses a inversionistas, fijos, varios, diligencias).
@@ -23,6 +24,7 @@ export function construirBalanceMes(data, mes, anio) {
   let tInteres = 0, tMulta = 0, tApertura = 0;
   const porEjec = {}; const itemsMulta = []; const itemsApertura = [];
   for (const r of desglose) {
+    if(esJuridico(r))continue;
     if (!enMes(r.fecha, yyMM)) continue;
     const tipo = String(r.tipo || '').toUpperCase();
     const monto = Number(r.interes) || 0;
@@ -47,7 +49,7 @@ export function construirBalanceMes(data, mes, anio) {
   const gMap = {}; let gastos = 0;
   for (const r of movimientos) {
     if (!enMes(r.fecha, yyMM)) continue;
-    const tipo = String(r.origen || '').toUpperCase().trim() || 'OTROS';
+    const tipo = r.origen==='JURIDICO'&&r.tipo==='EGRESO'?'DILIGENCIAS':String(r.origen || '').toUpperCase().trim() || 'OTROS';
     // GASTO real únicamente: nómina, intereses a inversionistas, fijos, varios, diligencias.
     // Se EXCLUYE el resto del libro de banco (cobranza, jurídico, surtimientos, dispersión,
     // renovación, transferencias y entradas extraordinarias), que no son gasto de P&L.

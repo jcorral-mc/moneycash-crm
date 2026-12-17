@@ -86,7 +86,7 @@ export async function correrCorte(perfil) {
 
 async function crecimientoMes(mes){
  const out=Object.create(null);
- for(const [tabla,signo,campo] of [['cartera',1,'surtimiento'],['capitalizaciones',1,'fecha'],['liquidados',-1,'fecha'],['cartera_juridico',-1,'fecha_envio']]){
+ for(const [tabla,signo,campo] of [['cartera',1,'surtimiento'],['capitalizaciones',1,'fecha'],['liquidados',-1,'fecha']]){
    const filas=await todo(tabla,'*');
    for(const r of filas)if(String(r[campo]).slice(0,7)===mes){
      const e=String(r.ejecutivo_origen||r.ejecutivo||'').toUpperCase();
