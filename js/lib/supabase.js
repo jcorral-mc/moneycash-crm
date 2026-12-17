@@ -10,7 +10,7 @@ for(const [i,nombre] of ['DEMO ALFA','DEMO BETA','DEMO GAMMA','DEMO DELTA','DEMO
  const frecuencia=['QUINCENAL','SEMANAL','AMERICANO','MENSUAL','QUINCENAL','QUINCENAL'][i],am=i===2;
  const capital=am?50000:12000,saldo=am?80000:15000,N=am?6:10,interes=am?5000:300;
  const fecha=k=>day([1,-12,2,8,-45,5][i]+k*[15,7,30,30,15,15][i]);
- cartera.push({id,id_credito:'PR-'+id,nombre,ejecutivo,frecuencia,capital,saldo,tasa:am?0.10:0.107,pagos:N,abono:am?5000:1500,surtimiento:day(0),comision_apertura:0,saldo_capital:capital,saldo_interes:saldo-capital,pct_cap:capital/saldo,pct_int:1-capital/saldo,pg_int:interes,pg_cap:am?0:1200,pago:am?5000:1500,plazo:N,estatus:'ACTIVO',vencimiento:fecha(N-1),fecha:day(0),tipo:am?'AMERICANO':'PERSONAL'});
+ cartera.push({id,id_credito:'PR-'+id,nombre,ejecutivo,frecuencia,capital,cartera:i%2?'C2':'C1',saldo,tasa:am?0.10:0.107,pagos:N,abono:am?5000:1500,surtimiento:day(0),comision_apertura:0,saldo_capital:capital,saldo_interes:saldo-capital,pct_cap:capital/saldo,pct_int:1-capital/saldo,pg_int:interes,pg_cap:am?0:1200,pago:am?5000:1500,plazo:N,estatus:'ACTIVO',vencimiento:fecha(N-1),fecha:day(0),tipo:am?'AMERICANO':'PERSONAL'});
  for(let k=0;k<N;k++){
  const cap=am?(k===N-1?capital:0):1200;
  calendarios.push({id:100*id+k,cartera_id:id,id_credito:'PR-'+id,cliente:nombre,n_pago:k+1,fecha:fecha(k),monto_puntual:cap+interes,monto_impuntual:cap+interes+150,capital:cap,interes,pagado:0,multa:0,estatus:'PENDIENTE'});
@@ -18,6 +18,7 @@ for(const [i,nombre] of ['DEMO ALFA','DEMO BETA','DEMO GAMMA','DEMO DELTA','DEMO
 }
 Object.assign(tablas,{perfiles,cartera,calendarios,
  comp_bases:['EQUIPO A','EQUIPO B'].map((ejecutivo,i)=>({id:i+1,ejecutivo,anio:new Date().getFullYear(),mes:new Date().getMonth()+1,cartera_base:i?24000:74000})),
+ comisiones:[{id:1,cliente:'DEMO ALFA',monto:600,ejecutivo:'EQUIPO A',fecha:day(0)}],
  bancos:['CAJA DEMO','BANCO DEMO'].map((cuenta,i)=>({id:i+1,cuenta,activo:true,ingresos:0,egresos:0,saldo_inicial:50000,saldo_sistema:50000,saldo_real:50000})),
  desglose:[{id:1,fecha:day(0),cliente:'DEMO HISTÓRICO',pago:1500,capital:1200,interes:300,ejecutivo:'EQUIPO A',tipo:'NORMAL'}],
  prospectos:[{id:1,prospect_id:'P-001',nombre:'PROSPECTO DEMO',ejecutivo:'EQUIPO A',status:'Prospecto / Nuevo',tipo:'PERSONAL',sucursal:'GDL',fecha_creacion:day(0),tipo_cliente:'NUEVO',monto:12000,frecuencia:'QUINCENAL',plazo:12}],

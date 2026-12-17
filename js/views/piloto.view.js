@@ -1,7 +1,7 @@
 import {db} from '../lib/supabase.js';
 import {el,money} from '../lib/dom.js';
 import {fechaLocal} from '../services/pronto.service.js';
-import {cotizarMoto,colocacion} from '../services/piloto.service.js';
+import {cotizarMoto,colocacion,modelos} from '../services/piloto.service.js';
 export const extras=[
  ['colocacion','Colocación','finanzas',['ADMIN','GERENTE','AUX_ADMIN']],
  ['yadea','Cotizador Yadea','cotizador',['ADMIN','GERENTE','EJECUTIVO','AUX_ADMIN']],
@@ -31,10 +31,12 @@ export async function abrirExtra(k,perfil){
  const submit=(label,fn)=>{const btn=el('<button class="p-sec" style="width:100%"></button>');btn.textContent=label;form.append(btn);form.onsubmit=async e=>{e.preventDefault();btn.disabled=true;try{await fn()}catch(err){alert(err.message)}finally{btn.disabled=false}}};
  if(k==='colocacion'){
  const mes=campo('Mes de colocación','month',hoy.slice(0,7));
- const pintar=()=>{result.replaceChildren();const r=colocacion(clientes,mes.value);
+ const filtro=campo('Cartera','select');filtro.replaceChildren(new Option('Todas',''),new Option('C1','C1'),new Option('C2','C2'));
+ const [comisiones,desglose]=await Promise.all([all('comisiones'),all('desglose')]);
+ const pintar=()=>{result.replaceChildren();const r=colocacion(clientes,mes.value,comisiones,desglose,filtro.value);
  card(money(r.capital)+' de capital',r.filas.length+' créditos · '+money(r.comision)+' de apertura');
- r.filas.forEach(c=>card(c.nombre+' · '+money(c.capital),[c.ejecutivo,c.surtimiento,'Comisión '+money(c.comision_apertura)].join(' · ')))};
- mes.onchange=pintar;pintar();return;
+ r.filas.forEach(c=>card(c.nombre+' · '+money(c.capital),[c.ejecutivo,c.surtimiento,c.frecuencia,c.pagos+' pagos',c.estado==='Registrada'?'Comisión '+money(c.comision_apertura)+' · '+(c.responsable||'Sin asignar'):c.estado].join(' · ')))};
+ filtro.onchange=mes.onchange=pintar;pintar();return;
  }
  if(k==='directorio'){
  const q=campo('Buscar por nombre o ejecutivo','search');q.required=false;
@@ -44,12 +46,21 @@ export async function abrirExtra(k,perfil){
  q.oninput=pintar;pintar();return;
  }
  if(k==='yadea'){
- const modelo=campo('Modelo','text','Moto demo'),precio=campo('Precio de venta','number',21000),enganche=campo('Enganche adicional','number',0),placas=campo('Placas','number',0),seguro=campo('Seguro anual','number',0);
+ const modelo=campo('Modelo · referencia del catálogo 2027','select');modelo.replaceChildren(...Object.entries(modelos).map(([k,v])=>new Option(k+' · '+money(v),k)));const precio=campo('Precio de venta','number',modelos[modelo.value]),enganche=campo('Enganche adicional','number',0),placas=campo('Placas','number',0),seguro=campo('Seguro anual','number',0);
+ modelo.onchange=()=>{precio.value=modelos[modelo.value];pintar()};
+ const mx=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
  const calcular=()=>cotizarMoto({precio:precio.valueAsNumber,enganche:enganche.valueAsNumber,placas:placas.valueAsNumber,seguro:seguro.valueAsNumber});
  const pintar=async()=>{result.replaceChildren();try{
- const r=calcular();card('Estimación · 12 meses al 8.5% mensual','Interés simple provisional sobre el monto inicial. Falta cotejar la tarifa con el Script.');
- card(money(r.mensualidad)+' al mes','11 pagos y último pago de $'+r.ultimo.toFixed(2));
- card('Pago inicial '+money(r.inicial),'Financiado '+money(r.capital)+' · Interés '+money(r.interes)+' · Total del crédito '+money(r.total));
+ const r=calcular();card('12 meses al 8.5% mensual · YADEA-V1','Pago inicial de placas y seguro '+mx(r.inicial)+' · Enganche separado '+mx(r.enganche));
+ card(mx(r.mensualidad)+' al mes','11 mensualidades y un último pago de '+mx(r.ultimo));
+ card('Capital '+mx(r.capital),'Interés '+mx(r.interes)+' · Total del crédito '+mx(r.total));
+ const box=card('Liquidación al inicio de cada mes','Disponible desde el cuarto mes. Importes en pesos.');
+ const table=el('<table style="width:100%;font-size:12px;text-align:right"><thead><tr><th>Mes</th><th>Pago</th><th>Liquidar</th><th>Condonado</th></tr></thead><tbody></tbody></table>');
+ for(const x of r.tabla){
+   const tr=table.tBodies[0].insertRow();
+   for(const v of [x.mes,mx(x.pago),x.liquidacion===null?'—':mx(x.liquidacion),x.condonado===null?'—':mx(x.condonado)])tr.insertCell().textContent=v;
+ }
+ box.style.overflowX='auto';box.append(table);
  }catch(e){card('Revisa los datos',e.message)}
  for(const r of await all('motos'))card(r.modelo+' · '+money(r.total),'Cotización de prueba guardada · '+r.fecha)};
  form.oninput=pintar;submit('Guardar simulación',async()=>{await db.from('motos').insert({...calcular(),modelo:modelo.value,fecha:hoy});await pintar()});await pintar();return;

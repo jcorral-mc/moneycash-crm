@@ -4,13 +4,12 @@ import { norm } from '../lib/dom.js';
 
 export const COMP_DEFAULT = {
   pctMeta: 10,
-  escalones: [
-    { desde:0,   hasta:79.99,  pct:0,   apertura:false },
-    { desde:80,  hasta:84.99,  pct:1,   apertura:false },
-    { desde:85,  hasta:94.99,  pct:1.5, apertura:false },
-    { desde:95,  hasta:99.99,  pct:2,   apertura:false },
-    { desde:100, hasta:109.99, pct:2,   apertura:true },
-    { desde:110, hasta:99999,  pct:2.5, apertura:true, crecimiento:5 },
+  minimoApertura:15000,
+  escalones:[
+    {desde:0,hasta:79.99,pct:0,apertura:false},
+    {desde:80,hasta:89.99,pct:1,apertura:false},
+    {desde:90,hasta:99.99,pct:1.5,apertura:false},
+    {desde:100,hasta:99999,pct:2,apertura:true}
   ],
 };
 
@@ -21,7 +20,7 @@ export function interesCobrado(desglose, ejecutivo, yyMM) {
   let tot = 0;
   for (const r of (desglose||[])) {
     if (norm(r.ejecutivo) !== norm(ejecutivo)) continue;
-    if (String(r.tipo||'').toUpperCase() === 'APERTURA') continue;
+    if ([r.tipo,r.banco,r.cuenta].some(x=>norm(x)==='APERTURA')) continue;
     if (!enMes(r.fecha, yyMM)) continue;
     tot += Number(r.interes)||0;
   }
@@ -32,7 +31,7 @@ export function interesCobrado(desglose, ejecutivo, yyMM) {
 export function aperturaCobrada(desglose, ejecutivo, yyMM) {
   let tot = 0; const detalle = [];
   for (const r of (desglose||[])) {
-    if (String(r.tipo||'').toUpperCase() !== 'APERTURA') continue;
+    if (norm(r.cartera)==='C2'||norm(r.banco||r.cuenta||r.tipo)!=='APERTURA') continue;
     if (norm(r.ejecutivo) !== norm(ejecutivo)) continue;
     if (!enMes(r.fecha, yyMM)) continue;
     const m = Number(r.interes)||0; tot += m; detalle.push({ cliente:String(r.cliente||''), monto:Math.round(m) });
@@ -52,10 +51,12 @@ export function carteraActualCapital(cartera, ejecutivo) {
 }
 
 /** RÉPLICA de _compCalcular: meta, % cumplimiento, escalón, comisión, bono apertura, crecimiento. */
-export function calcular(ejecutivo, base, cobrado, carteraActual, apertura, cfg) {
+export function calcular(ejecutivo, base, cobrado, carteraActual, apertura, cfg, datos={}) {
   cfg = cfg || COMP_DEFAULT;
   base = Number(base)||0;
-  const meta = base * (cfg.pctMeta/100);
+  const meta=Number(datos.meta_manual)>0?Number(datos.meta_manual):Math.round(base*(cfg.pctMeta/100)+(Number(datos.ajuste)||0));
+  const neto=Number(datos.neto)||0;
+  const minimo=cfg.minimoApertura??15000;
   const pct = meta>0 ? (cobrado/meta*100) : 0;
   const crecimiento = base>0 ? ((carteraActual-base)/base*100) : 0;
 
@@ -67,13 +68,13 @@ export function calcular(ejecutivo, base, cobrado, carteraActual, apertura, cfg)
   }
   const comision = base * (esc.pct/100);
   const aperturaTotal = (apertura && apertura.total) || 0;
-  const bonoApertura = (pct>=100 && esc.apertura) ? aperturaTotal : 0;
+  const bonoApertura = (pct>=100 && esc.apertura && neto>=minimo) ? aperturaTotal : 0;
   const comisionTotal = comision + bonoApertura;
 
   return {
     ejecutivo, base:Math.round(base), meta:Math.round(meta), cobrado:Math.round(cobrado),
     pct:Math.round(pct*10)/10, comision:Math.round(comisionTotal), comisionBase:Math.round(comision),
-    bonoApertura:Math.round(bonoApertura), pctComision:esc.pct, incluyeApertura:!!esc.apertura,
+    bonoApertura:Math.round(bonoApertura), pctComision:esc.pct, neto,minimo,incluyeApertura:!!esc.apertura && neto>=minimo,
     aperturaTotal:Math.round(aperturaTotal), crecimiento:Math.round(crecimiento*10)/10, carteraActual:Math.round(carteraActual),
     llegaAMeta: pct>=100,
   };

@@ -62,7 +62,7 @@ export async function abrirCompensaciones(perfil) {
         <div class="fcard" style="border-left:4px solid var(--green)"><div class="p-cl">Interés cobrado</div><div class="num" style="font-size:1.4em;font-weight:700;color:var(--green)">${money(calc.cobrado)}</div><div class="mt">este mes</div></div>
         <div class="fcard" style="border-left:4px solid var(--gold)"><div class="p-cl">Voy ganando</div><div class="num" style="font-size:1.4em;font-weight:700;color:var(--gold)">${money(calc.comision)}</div><div class="mt">comisión ${calc.pctComision}%${calc.bonoApertura>0?(' + '+money(calc.bonoApertura)+' apertura'):''}</div></div>
       </div>
-      ${calc.aperturaTotal>0?`<div class="fcard" style="border-left:4px solid var(--steel)"><div style="display:flex;justify-content:space-between;align-items:center"><div><div class="p-cl">Comisiones por apertura</div><div class="num" style="font-size:1.1em;font-weight:700;color:var(--steel)">${money(calc.aperturaTotal)}</div></div><div class="mt" style="text-align:right">${calc.incluyeApertura&&calc.pct>=100?'Incluida en tu pago':'Solo aplica al 100%'}</div></div></div>`:''}
+      ${calc.aperturaTotal>0?`<div class="fcard" style="border-left:4px solid var(--steel)"><div style="display:flex;justify-content:space-between;align-items:center"><div><div class="p-cl">Comisiones por apertura</div><div class="num" style="font-size:1.1em;font-weight:700;color:var(--steel)">${money(calc.aperturaTotal)}</div></div><div class="mt" style="text-align:right">${calc.incluyeApertura&&calc.pct>=100?'Incluida en tu pago':'Requiere 100% y crecimiento de '+money(calc.minimo)}</div></div></div>`:''}
       ${sig?`<div class="note" style="border-color:var(--gold)">Te faltan <b>${money(Math.max(0,Math.ceil((sig.desde/100)*calc.meta - calc.cobrado)))}</b> para llegar al <b>${sig.desde}%</b> y subir tu comisión a <b>${sig.pct}%${sig.apertura?' + apertura':''}</b>.</div>`:`<div class="note" style="border-color:var(--green)">¡Estás en el escalón máximo! Excelente.</div>`}
       <div class="fcard" style="border-left:4px solid var(--steel)"><div class="p-cl">Crecimiento de cartera vs. base</div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><div><span style="font-size:1.2em;font-weight:700;color:var(--steel)">${calc.crecimiento>=0?'+':''}${calc.crecimiento}%</span> <span class="mt">(${money(calc.base)} \u2192 ${money(calc.carteraActual)})</span></div><div class="mt" style="text-align:right">Para el bono<br>necesitas +5%</div></div></div>
@@ -95,17 +95,19 @@ export async function abrirCompensaciones(perfil) {
     const cfg = await repo.fetchConfig();
     cont.innerHTML = `<div class="fcard"><div class="fn">Ajustes de compensación</div>
       <label class="alab">Meta = % de la cartera base</label><input class="inp" id="cf-meta" type="number" step="0.5" value="${cfg.pctMeta}">
-      <div class="p-cl" style="margin:10px 0 6px">Escalones (desde % → comisión %)</div>
+      <label class="alab">Crecimiento mínimo para apertura</label><input class="inp" type="number" min="0" id="minimo" value="${cfg.minimoApertura}"><div class="p-cl" style="margin:10px 0 6px">Escalones fijos (desde % → comisión %)</div>
       ${cfg.escalones.map((e,i)=>`<div class="comp-cf">
-        <span class="mt">desde</span><input class="inp cf-d" data-i="${i}" type="number" value="${e.desde}" style="width:64px">
-        <span class="mt">\u2192</span><input class="inp cf-p" data-i="${i}" type="number" step="0.5" value="${e.pct}" style="width:64px"><span class="mt">% com</span>
-        <label class="mt" style="display:flex;align-items:center;gap:4px"><input type="checkbox" class="cf-a" data-i="${i}" ${e.apertura?'checked':''}>apertura</label>
+        <span class="mt">desde</span><input disabled class="inp cf-d" data-i="${i}" type="number" value="${e.desde}" style="width:64px">
+        <span class="mt">\u2192</span><input disabled class="inp cf-p" data-i="${i}" type="number" step="0.5" value="${e.pct}" style="width:64px"><span class="mt">% com</span>
+        <label class="mt" style="display:flex;align-items:center;gap:4px"><input type="checkbox" disabled class="cf-a" data-i="${i}" ${e.apertura?'checked':''}>apertura</label>
       </div>`).join('')}
       <button class="btn-primary" id="cf-go" style="margin-top:10px">Guardar ajustes</button>
       ${perfil.rol==='ADMIN'?`<button class="p-sec" id="cf-corte" style="width:100%;margin-top:8px">Correr corte mensual (congela bases)</button>`:''}
     </div>`;
     cont.querySelector('#cf-go').addEventListener('click', async ()=>{
       const nc = JSON.parse(JSON.stringify(cfg));
+      nc.minimoApertura=cont.querySelector('#minimo').valueAsNumber;
+      if(!(nc.minimoApertura>=0))return alert('Revisa el crecimiento mínimo.');
       nc.pctMeta = parseFloat(cont.querySelector('#cf-meta').value)||10;
       cont.querySelectorAll('.cf-d').forEach(el=>nc.escalones[+el.dataset.i].desde=parseFloat(el.value)||0);
       cont.querySelectorAll('.cf-p').forEach(el=>nc.escalones[+el.dataset.i].pct=parseFloat(el.value)||0);

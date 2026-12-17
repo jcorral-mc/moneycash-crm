@@ -54,13 +54,67 @@ test('No duplicar apertura ni sumar capital a ingreso',()=>{
  const r=construirBalance(d,[],[{surtimiento:'2026-12-03',comision_apertura:600}],[],11,2026);
  assert.equal(r.ingresos.total,1350);assert.equal(r.ingresos.comision,600);assert.equal(r.ingresos.multas,150);assert.equal(r.capitalRecuperado,1200)
 });
-test('Colocación mensual',()=>assert.equal(colocacion([{capital:10,surtimiento:'2026-12-16'},{capital:20,surtimiento:'2027-01-02'}],'2026-12').capital,10));
+test('Colocación mensual',()=>assert.equal(colocacion([{capital:10,nombre:'ALFA',surtimiento:'2026-12-16'},{capital:20,nombre:'BETA',surtimiento:'2027-01-02'}],'2026-12').capital,10));
 test('Yadea simulación de cuotas y enganche',()=>{
  const r=cotizarMoto({precio:21300,enganche:1000,placas:600,seguro:700});
- assert.equal(r.inicial,2300);assert.equal(r.mensualidad*11+r.ultimo,r.total);
+ assert.equal(r.inicial,1300);assert.equal(r.mensualidad*11+r.ultimo,r.total);
  assert.throws(()=>cotizarMoto({precio:6000,enganche:0,placas:0,seguro:0}))
 });
 test('Gracia de tres días',()=>{
  const v=new Date(2026,11,15);
  assert.equal(estaImpuntual(v,new Date(2026,11,18)),false);assert.equal(estaImpuntual(v,new Date(2026,11,19)),true)
+});
+import {calcular,interesCobrado} from '../js/services/compensaciones.service.js';
+import {calcularMes,calcularEjecutivo} from '../js/repositories/compensaciones.repo.js';
+const calc=(monto,datos)=>calcular('A',100000,monto,100000,{total:800},null,datos);
+test('Precedencia de meta manual, ajuste y base',()=>{
+ assert.equal(calc(0,{}).meta,10000);
+ assert.equal(calc(0,{ajuste:400}).meta,10400);
+ assert.equal(calc(0,{ajuste:400,meta_manual:9100}).meta,9100)
+});
+test('Límites de comisión y crecimiento individual',()=>{
+ assert.deepEqual([7999,8000,9000,10000,11500].map(n=>calc(n,{}).comision),[0,1000,1500,2000,2000]);
+ assert.equal(calc(10000,{neto:14999}).bonoApertura,0);
+ assert.equal(calc(9999,{neto:16000}).bonoApertura,0);
+ assert.equal(calc(10000,{neto:15000}).bonoApertura,800)
+});
+test('Excluir apertura por banco y tipo',()=>{
+ const filas=[{tipo:'APERTURA'},{banco:'apertura'},{tipo:'NORMAL'}].map(x=>({...x,fecha:'2026-12-15',ejecutivo:'A',interes:400}));
+ assert.equal(interesCobrado(filas,'A','2026-12'),400)
+});
+test('Medidor individual coincide con el del equipo',async()=>{
+ const b=(await tabla('comp_bases'))[0], {filas}=await calcularMes(b.anio,b.mes);
+ const {calc}=await calcularEjecutivo(b.ejecutivo,b.anio,b.mes);
+ assert.deepEqual(filas.find(x=>x.ejecutivo===b.ejecutivo),calc)
+});
+test('Colocación no duplica comisiones ni cruza homónimos',()=>{
+ const f='2026-12-09',a={nombre:'José',capital:10000,surtimiento:f},b={...a,cartera:'C2'};
+ const r={fecha:f,cliente:'JOSE',monto:500};
+ assert.equal(colocacion([a],'2026-12',[r],[{...r,tipo:'APERTURA'}]).comision,500);
+ assert.equal(colocacion([a,b],'2026-12',[r],[],'C2').filas[0].estado,'Por verificar');
+ assert.equal(colocacion([a],'2026-12',[],[{...r,tipo:'APERTURA'}]).comision,500)
+});
+test('Yadea conserva centavos y habilita liquidación desde mes cuatro',()=>{
+ const r=cotizarMoto({precio:32999,enganche:0,placas:300,seguro:1500});
+ assert.equal(r.mensualidad,5554.83);
+ assert.equal(r.tabla[2].liquidacion,null);assert.equal(r.tabla[3].liquidacion,24749.25);
+ assert.equal(Math.round(r.tabla.reduce((a,x)=>a+x.pago,0)*100),Math.round(r.total*100))
+});
+test('Pronto pago rechaza duplicados y pagos previamente registrados',()=>{
+ const p={...cal[0],fecha:'2026-12-31',interes:300.05,monto_puntual:1500.05};
+ const validar=(filas,prev=[])=>pronto(c,filas,prev,'2026-12-29');
+ assert.equal(validar([p,p]),null);assert.equal(validar([p],[{n_pago:1}]),null);
+ assert.equal(validar([p],[{n_pago:3}]).interes,270.04);
+ assert.equal(validar([{...p,id_credito:''}]),null);
+});
+import {basesAlMes} from '../js/repositories/compensaciones.repo.js';
+import {aperturaCobrada} from '../js/services/compensaciones.service.js';
+test('Heredar la última base sin repetir el ajuste ni la meta manual',()=>{
+ const b={ejecutivo:'A',anio:2026,mes:12,cartera_base:12000,ajuste:500,meta_manual:1600};
+ const [r]=basesAlMes([{...b,mes:1,anio:2028,cartera_base:20000},b,{...b,mes:9,cartera_base:8000}],2027,1);
+ assert.equal(r.cartera_base,12000);assert.equal(r.ajuste,0);assert.equal(r.meta_manual,0);
+});
+test('Apertura excluye C2',()=>{
+ const x={fecha:'2026-12-01',ejecutivo:'A',banco:'APERTURA',interes:600};
+ assert.equal(aperturaCobrada([x,{...x,cartera:'C2'}],'A','2026-12').total,600)
 });

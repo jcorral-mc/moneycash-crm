@@ -8,4 +8,4 @@ Origen 05c5c9e. Ejecutar npm test con Node 22 o posterior. El simulador usa mód
 4. Recarga para restaurar los ejemplos. No uses datos reales ni documentos personales.
 
 ## Límites
-La comparación con Apps Script está pendiente. Las vistas de seguimiento son parciales. El cálculo de motos es provisional. Faltan validaciones de cortes, bonos, excepciones por usuario, planes combinados, reversas, refinanciamiento, nómina, gastos programados, integraciones y auditoría de servidor. No usar para decisiones de crédito ni cobros reales. El cambio de contraseña y los envíos están deshabilitados.
+Comparación parcial con CRM MONEY CASH 2027 en compensaciones, Yadea, colocación y pronto pago. Las vistas de seguimiento son parciales. Faltan validaciones de cortes, bonos, excepciones por usuario, planes combinados, reversas, refinanciamiento, nómina, gastos programados, integraciones y auditoría de servidor. No usar para decisiones de crédito ni cobros reales. El cambio de contraseña y los envíos están deshabilitados.
