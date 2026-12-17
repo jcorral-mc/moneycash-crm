@@ -1,16 +1,21 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; form-action 'none'; object-src 'none'">
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Money Cash · Simulador</title>
-<meta name="theme-color" content="#0A1F33">
-<link rel="stylesheet" href="css/app.css">
-</head>
-<body>
-<div style="background:#ffe5a1;color:#503509;font:bold 12px sans-serif;text-align:center;padding:7px">PRUEBAS · Datos ficticios · Recarga para reiniciar</div>
-  <div id="app-root"><div class="loader" style="padding:60px">Cargando MoneyCash…</div></div>
-  <script type="module" src="js/app.js"></script>
-</body>
-</html>
+<!DOCTYPE html><html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src https://proyecto-piloto.supabase.co;form-action 'none';object-src 'none';base-uri 'none'">
+<meta name="referrer" content="no-referrer"><title>Money Cash · Cartera privada</title>
+<link rel="stylesheet" href="css/corte.css"></head>
+<body><header><span>MONEY<b>CASH</b></span><button id="salir" hidden>Cerrar sesión</button></header>
+<main>
+<form id="entrada" method="post">
+<small>CORTE DE SHEETS · SOLO LECTURA</small><h1>Cartera de Money Cash</h1>
+<p>Consulta la copia de tu cartera en Supabase. Cada cliente aparece con un código en lugar de su nombre. Usa tu cuenta autorizada del piloto.</p>
+<label>Correo del piloto<input type="email" autocomplete="username" required></label>
+<label>Contraseña del piloto<input type="password" autocomplete="current-password" required></label>
+<button>Entrar al Dashboard</button><p>No uses el token de WhatsApp ni la contraseña de Google. La sesión se conserva solo en esta pestaña.</p><hr><p><a href="./simulador.html">Abrir simulador con clientes ficticios</a></p></form>
+<div role="status" id="estado"></div>
+<section id="panel" hidden><small id="fecha"></small><h1>Dashboard del corte</h1><p>Los códigos de cliente corresponden a registros de Sheets. Para identificar al cliente, consulta la fila indicada en la pestaña CARTERA del corte original. Los cambios posteriores al corte no aparecen aquí. Ningún ensayo genera un pago, un movimiento bancario o un aviso.</p>
+<div id="cifras"></div>
+<div class="barra"><label>Sección<select id="hoja"></select></label><label>Buscar en la sección<input id="buscar" placeholder="Folio, código o importe"></label></div>
+<h2 id="titulo"></h2><button id="todas">Ver sección completa</button><div id="aviso"></div><p id="cuenta"></p><div id="visor"><table></table></div>
+<div class="barra"><button id="prev">Anterior</button><button id="next">Siguiente</button></div>
+<article id="ensayo" hidden><h2>Ensayar recuperación</h2><p id="caso"></p><label>Abono en pesos<input id="monto" type="number" min="1" step="1"></label><p id="resultado" aria-live="polite"></p></article>
+<dialog id="detalle"><button id="cerrar">Cerrar ficha</button><div id="ficha"></div></dialog></section></main><script type="module" src="js/corte.js?v=6"></script></body></html>

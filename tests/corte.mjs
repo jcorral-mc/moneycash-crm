@@ -47,3 +47,14 @@ test('Corte de Guadalajara y cobranza por fecha sin incluir cuotas pagadas',()=>
  const m=modelo({CARTERA:[{datos:credito}],PAGOS_PENDIENTES:[],CARTERA_JURIDICO:[],BANCOS:[],CALENDARIOS:[cuota(1,'PAGADO',10),cuota(1,'PENDIENTE',5)]},fecha);
  assert.equal(m.cobro.length,1);assert.equal(m.revision.length,1);
 });
+import {readFileSync} from 'node:fs';
+test('Inicio y enlace anterior abren la misma cartera privada sin cargar ejemplos',()=>{
+ const html=n=>readFileSync(new URL('../'+n+'.html',import.meta.url),'utf8');
+ const inicio=html('index');
+ assert.equal(inicio,html('corte'));
+ assert.match(inicio,/js\/corte\.js/);
+ assert.doesNotMatch(inicio,/js\/app\.js|Entrar al simulador/);
+ assert.match(inicio,/href="\.\/simulador\.html"/);
+ assert.match(html('simulador'),/js\/app\.js/);
+ assert.match(html('simulador'),/connect-src 'none'/);
+});
