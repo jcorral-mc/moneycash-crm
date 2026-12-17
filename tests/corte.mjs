@@ -30,3 +30,20 @@ test('Conserva enlace seudónimo y elimina comentarios y expediente',()=>{
 test('No trata una categoría no reconocida como un importe',()=>{
  assert.throws(()=>nuevoCorte()('CARTERA',[contrato.CARTERA,[45000,45000,'DEMO','incorrecto']]));
 });
+import {modelo,analizar,fechaCorte} from '../js/services/tablero.service.js';
+const cuota=(id,estado,i,pago=0)=>({datos:{ID_CREDITO:id,CLIENTE:'C1',ESTATUS:estado,INTERES:i,MONTO_PUNTUAL:i,PAGADO:pago,FECHA:45001}});
+const credito={NOMBRE:'C1',SALDO:1100,'SALDO CAPITAL':1000,'SALDO INTERES':0};
+test('Separa interés del calendario y diferencia de cartera',()=>{
+ const a=analizar(credito,[cuota(1,'PENDIENTE',100)]);
+ assert.equal(a.dif,100);assert.equal(a.coincide,true);
+ assert.equal(analizar(credito,[cuota(1,'PAGADO',100,50)]).faltan,50);
+});
+test('Créditos diferentes, estatus desconocidos o sin calendario no generan coincidencia',()=>{
+ for(const lista of [[],[cuota(1,'PENDIENTE',50),cuota(2,'PENDIENTE',50)],[cuota(1,'T123',100)]])assert.equal(analizar(credito,lista).coincide,false);
+});
+test('Corte de Guadalajara y cobranza por fecha sin incluir cuotas pagadas',()=>{
+ const fecha='2026-12-17T05:39:16Z';
+ assert.equal(fechaCorte(fecha),fechaCorte('2026-12-16T18:00:00Z'));
+ const m=modelo({CARTERA:[{datos:credito}],PAGOS_PENDIENTES:[],CARTERA_JURIDICO:[],BANCOS:[],CALENDARIOS:[cuota(1,'PAGADO',10),cuota(1,'PENDIENTE',5)]},fecha);
+ assert.equal(m.cobro.length,1);assert.equal(m.revision.length,1);
+});

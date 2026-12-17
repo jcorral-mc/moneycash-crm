@@ -1,0 +1,35 @@
+export function cent(v){return Number.isFinite(v)?Math.round(100*v):0}
+export function sumar(rows,key){return rows.reduce((acc,r)=>acc+cent(r.datos[key]),0)/100}
+export function agrupar(rows,k){
+ const by=new Map();
+ for(const r of rows){const id=r.datos[k];if(!id)continue;if(!by.has(id))by.set(id,[]);by.get(id).push(r)}
+ return by;
+}
+export function analizar(c,cal){
+ const cap=c['SALDO CAPITAL'],interes=c['SALDO INTERES'];
+ const dif=[c.SALDO,cap,interes].every(Number.isFinite)?(cent(c.SALDO)-cent(cap)-cent(interes))/100:null;
+ const ids=new Set(cal.map(r=>r.datos.ID_CREDITO));
+ const seguro=ids.size===1&&!!cal[0]?.datos.ID_CREDITO;
+ const pendientes=cal.filter(r=>r.datos.ESTATUS==='PENDIENTE');
+ const incierto=cal.some(r=>!['PENDIENTE','PAGADO'].includes(r.datos.ESTATUS)||!Number.isFinite(r.datos.INTERES));
+ const int=seguro&&!incierto?sumar(pendientes,'INTERES'):null;
+ const parciales=cal.filter(({datos:r})=>r.ESTATUS==='PAGADO'&&Number.isFinite(r.PAGADO)&&r.MONTO_PUNTUAL>r.PAGADO);
+ const faltan=parciales.reduce((s,{datos:r})=>s+cent(r.MONTO_PUNTUAL)-cent(r.PAGADO),0)/100;
+ return {dif,seguro,int,parciales,faltan,coincide:int!==null&&dif!==null&&cent(int)===cent(c.SALDO)-cent(cap)};
+}
+export function fechaCorte(stamp){
+ const a=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(stamp));
+ const d=Object.fromEntries(a.map(x=>[x.type,x.value]));
+ return Date.UTC(+d.year,+d.month-1,+d.day)/86400000+25569;
+}
+export function modelo(base,fecha){
+ const activos=base.CARTERA.filter(r=>r.datos.SALDO>0);
+ const calendario=agrupar(base.CALENDARIOS,'CLIENTE'),clientes=agrupar(activos,'NOMBRE');
+ const revision=activos.filter(({datos:c})=>{
+ const v=analizar(c,[]).dif;return v===null||Math.abs(v)>.01});
+ const dia=fechaCorte(fecha);
+ const cobro=base.CALENDARIOS.filter(({datos:r})=>clientes.get(r.CLIENTE)?.length===1&&r.ESTATUS==='PENDIENTE'&&Number.isFinite(r.FECHA)&&r.FECHA<dia&&r.MONTO_PUNTUAL>(r.PAGADO??0)).sort((a,b)=>a.datos.FECHA-b.datos.FECHA);
+ const pendientes=base.PAGOS_PENDIENTES.filter(r=>r.datos.ESTATUS==='PENDIENTE');
+ const juridico=base.CARTERA_JURIDICO.filter(r=>r.datos.SALDO_MC>0);
+ return {activos,calendario,clientes,revision,cobro,pendientes,juridico,bancos:base.BANCOS};
+}

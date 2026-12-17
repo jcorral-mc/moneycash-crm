@@ -12,10 +12,10 @@
 <label>Contraseña del piloto<input type="password" autocomplete="current-password" required></label>
 <button>Consultar corte</button><p>No uses el token de WhatsApp ni la contraseña de Google. La sesión se conserva solo en esta pestaña.</p></form>
 <div role="status" id="estado"></div>
-<section id="panel" hidden><small id="fecha"></small><h1>Revisión del corte</h1><p>Datos de Sheets con nombres sustituidos. Los cambios posteriores al corte no aparecen aquí. Ningún ensayo genera un pago, un movimiento bancario o un aviso.</p>
+<section id="panel" hidden><small id="fecha"></small><h1>Dashboard del corte</h1><p>Datos de Sheets con nombres sustituidos. Los cambios posteriores al corte no aparecen aquí. Ningún ensayo genera un pago, un movimiento bancario o un aviso.</p>
 <div id="cifras"></div>
 <div class="barra"><label>Sección<select id="hoja"></select></label><label>Buscar en la sección<input id="buscar" placeholder="Folio, código o importe"></label></div>
-<div id="aviso"></div><p id="cuenta"></p><div id="visor"><table></table></div>
+<h2 id="titulo"></h2><button id="todas">Ver sección completa</button><div id="aviso"></div><p id="cuenta"></p><div id="visor"><table></table></div>
 <div class="barra"><button id="prev">Anterior</button><button id="next">Siguiente</button></div>
 <article id="ensayo" hidden><h2>Ensayar recuperación</h2><p id="caso"></p><label>Abono en pesos<input id="monto" type="number" min="1" step="1"></label><p id="resultado" aria-live="polite"></p></article>
-</section></main><script type="module" src="js/corte.js"></script></body></html>
+<dialog id="detalle"><button id="cerrar">Cerrar ficha</button><div id="ficha"></div></dialog></section></main><script type="module" src="js/corte.js"></script></body></html>

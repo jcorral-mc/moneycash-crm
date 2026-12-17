@@ -9,7 +9,7 @@ export function renderLogin(onSuccess){
  <select id="perfil" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:9px">${Object.entries(ROLES).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select>
  <button id="lg-btn">Entrar al simulador</button>
  <p style="font-size:13px;line-height:1.5;color:#657388;margin-top:18px">No ingreses datos reales. Recarga para restablecer los ejemplos. No se envían mensajes.</p>
- <p style="margin-top:18px"><a href="./corte.html" style="color:#174f76;font-weight:700">Comparar corte de Sheets · Acceso privado →</a></p><div role="alert"></div></div></div>`);
+ <p style="margin-top:18px"><a href="./corte.html" style="color:#174f76;font-weight:700">Dashboard de Supabase · Acceso privado →</a></p><div role="alert"></div></div></div>`);
  root.querySelector('button').onclick=async()=>{try{await onSuccess(await login(root.querySelector('select').value+'@example.invalid','simulado'))}catch(e){root.querySelector('[role=alert]').textContent=e.message}};
  return root;
 }

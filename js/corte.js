@@ -1,3 +1,4 @@
+import {tablero} from './views/tablero.view.js';
 import {formato,pesos,diferencia,leerBloque} from './services/corte.service.js';
 import {planAbono} from './services/juridico.service.js';
 const host='https://proyecto-piloto.supabase.co', apikey='PUBLICABLE_PILOTO';
@@ -11,7 +12,11 @@ async function post(path,body,bearer=''){
  if(!res.ok)throw Error('Acceso no disponible');
  return res.status===204?null:res.json();
 }
+let vista=null,base={};
+$('#cerrar').onclick=()=>$('#detalle').close();
 function salir(){
+ $('#detalle').close();$('#ficha').replaceChildren();$('#titulo').textContent='';
+ vista=null;base={};
  const old=token;token='';carga++;clearTimeout(reloj);datos=[];info=null;entrada.reset();
  for(const s of ['#cifras','table','#resultado','#caso','#cuenta','#fecha','#hoja','#estado','#aviso'])$(s).replaceChildren();
  $('#buscar').value='';$('#monto').value='';$('#monto').oninput=null;
@@ -36,11 +41,21 @@ entrada.onsubmit=async e=>{
  reloj=setTimeout(salir,Math.min(900000,(auth.expires_in||900)*1000));
  entrada.hidden=true;panel.hidden=$('#salir').hidden=false;
  $('#fecha').textContent='SOLO LECTURA · Versión de Sheets del '+new Date(info.fecha).toLocaleString('es-MX',{timeZone:'America/Mexico_City'})+' · Guadalajara';
- for(const [titulo,v] of [['Con saldo positivo',info.activos],['Saldo de cartera',pesos(info.saldo)],['Saldo MC jurídico',pesos(info.legal)],['Pagos pendientes',info.pendientes]]){
-  const card=nodo('div',titulo);card.append(nodo('strong',v));$('#cifras').append(card);
- }
  for(const k of Object.keys(info.conteos).sort())hoja.add(new Option(k.replaceAll('_',' ')+' · '+info.conteos[k],k));
- hoja.value='CARTERA';await cargar();
+ hoja.disabled=true;$('#estado').textContent='Comprobando saldos y calendarios…';
+ const seq=++carga;
+ const bloques=['CARTERA','BANCOS','CARTERA_JURIDICO','PAGOS_PENDIENTES','CALENDARIOS'];
+ const tmp={};
+ async function cargarParte(){
+ while(bloques.length&&seq===carga){
+ const k=bloques.shift();tmp[k]=await leerBloque(info,k,(b,i)=>{if(seq!==carga)throw Error();return consultar(b,i)});
+ }}
+ try{
+ await Promise.all([cargarParte(),cargarParte(),cargarParte()]);
+ if(seq!==carga)return;
+ base=tmp;vista=tablero(base,info,ver,abrir);$('#cifras button').click();
+ }catch{if(seq!==carga)return;$('#cifras').replaceChildren();hoja.value='CARTERA';await cargar();$('#estado').textContent='Resumen incompleto. Consulta cada sección por separado.'}
+ finally{hoja.disabled=false}
  }catch{salir();$('#estado').textContent='No se pudo acceder. Revisa la cuenta autorizada y la conexión al piloto.'}
  finally{btn.disabled=false}
 };
@@ -53,18 +68,34 @@ function ensayo(f){
  catch{$('#resultado').textContent='Captura un importe entre $1 y el saldo MC.'}};
  box.scrollIntoView({block:'center'});input.focus();
 }
+function ver(k,rows,nombre){
+ carga++;hoja.value=k;datos=rows;pagina=0;$('#buscar').value='';$('#estado').textContent='';$('#ensayo').hidden=true;
+ $('#titulo').textContent=nombre;
+ $('#aviso').textContent=({
+ CARTERA:'Abre la ficha para contrastar el saldo, el capital y los intereses con el calendario.',
+ CALENDARIOS:'Cuotas con estatus pendiente y fecha anterior al corte. Esta lista no descuenta días de gracia ni determina multas.',
+ BANCOS:'Selecciona Movimientos para consultar el libro de cada cuenta.',
+ PAGOS_PENDIENTES:'Solo pagos pendientes. La aprobación está deshabilitada.',
+ CARTERA_JURIDICO:'Solo casos con saldo positivo. El ensayo no modifica el corte.'
+ })[k];pintar();$('#visor').scrollTop=0;
+}
+function abrir(k,filtro){
+ hoja.value=k;cargar(filtro);
+}
 function pintar(){
  const q=$('#buscar').value.trim().toUpperCase();
- const filtradas=datos.filter(f=>!q||String(f.fila)===q||Object.entries(f.datos).some(([k,v])=>formato(k,v).toUpperCase().includes(q)));
+ const filtradas=datos.filter(f=>!q||String(f.fila)===q||(/^[CB]\d{6,}$/.test(q)?[f.datos.CLIENTE,f.datos.CUENTA,f.datos.NOMBRE].includes(q):Object.entries(f.datos).some(([k,v])=>formato(k,v).toUpperCase().includes(q))));
  const ini=pagina*40,lista=filtradas.slice(ini,ini+40),t=$('table'),jur=hoja.value==='CARTERA_JURIDICO',car=hoja.value==='CARTERA';
  const keys=[...new Set(datos.flatMap(f=>Object.keys(f.datos)))];
  const top=car?['NOMBRE','FRECUENCIA','SALDO','SALDO CAPITAL','SALDO INTERES']:jur?['CLIENTE','SALDO_MC','SALDO_DEMANDA','ORIGEN']:[];
+ const accion=vista&&['CARTERA','CALENDARIOS','BANCOS'].includes(hoja.value);
  const cols=[...top,...keys.filter(k=>!top.includes(k))];
  t.replaceChildren();const head=t.createTHead().insertRow();
- for(const k of ['Fila',...jur?['Ensayo']:car?['Diferencia']:[],...cols])head.append(nodo('th',k.replaceAll('_',' ')));
+ for(const k of ['Fila',...accion?['Consulta']:[],...jur?['Ensayo']:car?['Diferencia']:[],...cols])head.append(nodo('th',k.replaceAll('_',' ')));
  const body=t.createTBody();
  for(const f of lista){
   const tr=body.insertRow();tr.insertCell().textContent=f.fila;
+  if(accion){const k=hoja.value,b=nodo('button',k==='BANCOS'?'Movimientos':'Ficha');b.onclick=()=>vista.ficha(f,k);tr.insertCell().append(b)}
   if(car)tr.insertCell().textContent=diferencia(f.datos);
   if(jur){const td=tr.insertCell();if(f.datos.SALDO_MC>0&&f.datos.ESTATUS!=='TERMINADO'){const b=nodo('button','Probar abono');b.onclick=()=>ensayo(f);td.append(b)}}
   for(const k of cols)tr.insertCell().textContent=formato(k,f.datos[k]);
@@ -72,7 +103,8 @@ function pintar(){
  $('#cuenta').textContent=lista.length?(ini+1)+'–'+(ini+lista.length)+' de '+filtradas.length+' registros · MXN · Fila original de Sheets':'Sin registros';
  $('#prev').disabled=!pagina;$('#next').disabled=ini+40>=filtradas.length;
 }
-async function cargar(){
+async function cargar(filtro=''){
+ vista?.marcar(null);$('#titulo').textContent=hoja.value.replaceAll('_',' ');
  const id=++carga,k=hoja.value;
  datos=[];pagina=0;$('#buscar').value='';$('#ensayo').hidden=true;pintar();
  $('#aviso').textContent=({
@@ -83,9 +115,10 @@ async function cargar(){
  PAGOS_PENDIENTES:'Historial completo. Filtra por PENDIENTE para ver lo que falta conciliar.'
  })[k]||'Corte para revisión. Se omiten notas, datos personales y campos no validados. Los códigos T representan categorías pendientes de homologar.';
  $('#estado').textContent='Leyendo '+k.replaceAll('_',' ')+'…';
- try{const rows=await leerBloque(info,k,consultar);if(carga!==id)return;datos=rows;$('#estado').textContent='';pintar()}
+ try{const rows=base[k]||await leerBloque(info,k,(b,i)=>{if(id!==carga)throw Error();return consultar(b,i)});if(carga!==id)return;datos=rows;$('#buscar').value=filtro||'';$('#visor').scrollTop=0;$('#estado').textContent='';pintar()}
  catch{if(carga===id)$('#estado').textContent='No fue posible verificar el bloque completo. Cambia de sección para volver a intentar.'}
 }
-hoja.onchange=cargar;$('#buscar').oninput=()=>{pagina=0;pintar()};
+hoja.onchange=()=>cargar();$('#buscar').oninput=()=>{pagina=0;pintar()};
 $('#prev').onclick=()=>{pagina--;pintar();$('#visor').scrollTop=0};
 $('#next').onclick=()=>{pagina++;pintar();$('#visor').scrollTop=0};
+$('#todas').onclick=()=>cargar();
