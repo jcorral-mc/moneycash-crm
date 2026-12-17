@@ -12,3 +12,10 @@ Comparación parcial con CRM MONEY CASH 2027 en compensaciones, Yadea, colocaci�
 
 ## Jurídico
 En Administrador abre Cobranza → Pago jurídico. Envía $2,000 de DEMO OMEGA a Conciliación y aprueba desde Finanzas y Gestión. El saldo MC pasa de $15,000 a $13,000 y la demanda se conserva en $22,000. En Inicio, Jurídico del Mes cambia de −$12,000 a −$10,000 y la utilidad permanece en $300. En el perfil Jurídico se simula el permiso individual de alta manual. La configuración por persona y las notificaciones reales quedan fuera del piloto.
+
+## Corte privado
+La pantalla de comparación es independiente del simulador. Usa únicamente el identificador publicable del piloto. Cada usuario necesita una cuenta verificada y una entrada específica en la lista de lectura del servidor. El selector de roles ficticios no da acceso. Ninguna sesión de prueba autoriza movimientos. No importar archivos reales en este repositorio.
+
+El proceso privado lee una versión estable, aplica normalizar.mjs a bloques con encabezados conocidos, conserva números de fila y compara cantidades y sumas antes de habilitar la revisión. Bancos contiene dos bloques con encabezados en filas 2 y 30. No interpretar los identificadores sustitutos como identidad definitiva. Los homónimos requieren verificación por crédito antes de cualquier escritura. Los convenios y códigos de categoría no homologados quedan en revisión. No activar usuarios de la hoja, sesiones, alertas, envíos, operaciones externas ni publicación de datos. Los scripts SQL definen estructuras del piloto. No ejecutar en producción. No hay sincronización automática.
+
+Para una compilación privada sustituir proyecto-piloto en corte.html y js/corte.js por la referencia del piloto y PUBLICABLE_PILOTO por la clave publicable de ese proyecto. Nunca usar una clave de servidor. La versión pública sin configurar no está enlazada a ninguna base.

@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src https://proyecto-piloto.supabase.co;form-action 'none';object-src 'none';base-uri 'none'">
+<meta name="referrer" content="no-referrer"><title>Money Cash · Comparar corte</title>
+<link rel="stylesheet" href="css/corte.css"></head>
+<body><header><span>MONEY<b>CASH</b></span><a href="./">Volver al simulador</a><button id="salir" hidden>Cerrar sesión</button></header>
+<main>
+<form id="entrada" method="post">
+<small>SUPABASE · SOLO LECTURA</small><h1>Comparar con Sheets</h1>
+<p>Acceso exclusivo a la copia de pruebas. Usa tu cuenta autorizada de Supabase del piloto.</p>
+<label>Correo del piloto<input type="email" autocomplete="username" required></label>
+<label>Contraseña del piloto<input type="password" autocomplete="current-password" required></label>
+<button>Consultar corte</button><p>No uses el token de WhatsApp ni la contraseña de Google. La sesión se conserva solo en esta pestaña.</p></form>
+<div role="status" id="estado"></div>
+<section id="panel" hidden><small id="fecha"></small><h1>Revisión del corte</h1><p>Datos de Sheets con nombres sustituidos. Los cambios posteriores al corte no aparecen aquí. Ningún ensayo genera un pago, un movimiento bancario o un aviso.</p>
+<div id="cifras"></div>
+<div class="barra"><label>Sección<select id="hoja"></select></label><label>Buscar en la sección<input id="buscar" placeholder="Folio, código o importe"></label></div>
+<div id="aviso"></div><p id="cuenta"></p><div id="visor"><table></table></div>
+<div class="barra"><button id="prev">Anterior</button><button id="next">Siguiente</button></div>
+<article id="ensayo" hidden><h2>Ensayar recuperación</h2><p id="caso"></p><label>Abono en pesos<input id="monto" type="number" min="1" step="1"></label><p id="resultado" aria-live="polite"></p></article>
+</section></main><script type="module" src="js/corte.js"></script></body></html>
