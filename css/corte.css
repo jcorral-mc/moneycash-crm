@@ -8,3 +8,4 @@ dialog{width:min(520px,96vw);max-height:88vh;border:0;border-radius:18px;padding
 #cerrar{display:block;margin:0 0 14px auto;position:sticky;top:0}#ficha button{margin:10px 5px 0 0;font-size:13px}
 .cuota{display:grid;gap:3px;border-top:1px solid #e1e7ee;padding:12px 6px}.revisar{background:#fff2cf}
 @media(max-width:680px){#cifras{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#cifras button{padding:10px;font-size:13px}main{padding:16px 3%}#cifras strong{font-size:15px}#cifras span{font-size:12px}}
+button.alterno{background:#e9f0f7;color:#14426c;margin-top:10px}#estado,#ayuda{max-width:470px;line-height:1.5}#estado{color:#153f63;font-weight:600}#ayuda{margin:16px auto;background:white;padding:16px;border-radius:12px}#ayuda button{margin-top:12px}summary{cursor:pointer}

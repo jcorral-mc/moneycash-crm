@@ -22,3 +22,5 @@ El proceso privado lee una versión estable, aplica normalizar.mjs a bloques con
 Las tarjetas consultan el corte fijo. Cartera exige saldo positivo. Cobranza enumera cuotas pendientes anteriores al día local del corte con importe pendiente, sin clasificar mora ni aplicar multas. Jurídico suma saldo MC positivo y Bancos suma saldo sistema. Revisar saldos compara capital e interés contra el saldo y señala diferencias mayores a un centavo o datos ausentes. La ficha no asigna un calendario si hay más de un crédito identificado. El cruce por código de cliente sigue sujeto a homónimos. Ninguna alerta modifica la hoja ni el corte.
 
 La raíz y corte.html abren la consulta de Supabase con autenticación. Los ejemplos quedan únicamente en simulador.html. Si falla el acceso privado, la aplicación no sustituye la cartera por ejemplos.
+
+La recuperación se inicia en la pantalla de acceso mediante el correo del piloto. El enlace debe abrirse en el mismo navegador. El proyecto necesita permitir la dirección raíz del sitio privado como retorno. Las pruebas locales simulan Supabase y no envían correo.

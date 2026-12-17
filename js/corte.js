@@ -1,3 +1,4 @@
+import {recuperacion} from './services/recuperacion.js';
 import {tablero} from './views/tablero.view.js';
 import {formato,pesos,diferencia,leerBloque} from './services/corte.service.js';
 import {planAbono} from './services/juridico.service.js';
@@ -28,8 +29,11 @@ window.addEventListener('pagehide',salir);
 function consultar(p_bloque,p_desde=0){
  return post('/rest/v1/rpc/mc_corte_lectura',{p_bloque,p_desde},token);
 }
+const recuperar=apikey==='PUBLICABLE'+'_PILOTO'?{ocupado:()=>true}:recuperacion(host,apikey);
+if(apikey==='PUBLICABLE'+'_PILOTO'){document.querySelector('#recuperar').disabled=true;document.querySelector('#estado').textContent='Acceso habilitado únicamente en el sitio privado.'}
 entrada.onsubmit=async e=>{
- e.preventDefault();if(apikey==='PUBLICABLE'+'_PILOTO'){ $('#estado').textContent='La consulta está habilitada únicamente en el despliegue privado.';return;}
+ if(recuperar.ocupado()){e.preventDefault();return}
+ e.preventDefault();
  const [email,pass,btn]=entrada.elements;
  btn.disabled=true;$('#estado').textContent='Consultando el piloto…';
  try{
@@ -39,7 +43,7 @@ entrada.onsubmit=async e=>{
  info=await consultar('RESUMEN');
  if(!token)return;
  reloj=setTimeout(salir,Math.min(900000,(auth.expires_in||900)*1000));
- entrada.hidden=true;panel.hidden=$('#salir').hidden=false;
+ recuperar.limpiar();entrada.hidden=true;panel.hidden=$('#salir').hidden=false;
  $('#fecha').textContent='SOLO LECTURA · Versión de Sheets del '+new Date(info.fecha).toLocaleString('es-MX',{timeZone:'America/Mexico_City'})+' · Guadalajara';
  for(const k of Object.keys(info.conteos).sort())hoja.add(new Option(k.replaceAll('_',' ')+' · '+info.conteos[k],k));
  hoja.disabled=true;$('#estado').textContent='Comprobando saldos y calendarios…';

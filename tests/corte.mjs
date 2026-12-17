@@ -58,3 +58,41 @@ test('Inicio y enlace anterior abren la misma cartera privada sin cargar ejemplo
  assert.match(html('simulador'),/js\/app\.js/);
  assert.match(html('simulador'),/connect-src 'none'/);
 });
+import {huella,extraerCodigo} from '../js/services/recuperacion.js';
+test('PKCE usa SHA256 y base64url según RFC 7636',async()=>{
+ assert.equal(await huella('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'),'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
+});
+test('Solo acepta el código de retorno y no el enlace de verificación',()=>{
+ const code='12345678-1234-1234-1234-123456789012';
+ assert.equal(extraerCodigo('https://example.invalid/?code='+code),code);
+ for(const s of ['https://example.invalid/?token=x','https://example.invalid/?code=1','https://example.invalid/?code='+code+'&code='+code,'javascript:example'])assert.equal(extraerCodigo(s),null);
+});
+import {recuperacion} from '../js/services/recuperacion.js';
+test('Recuperación de punta a punta con servicio ficticio sin red',async t=>{
+ const orig=new Map();
+ const mock=(k,v)=>{orig.set(k,globalThis[k]);globalThis[k]=v};
+ t.after(()=>{for(const [k,v] of orig)if(v===undefined)delete globalThis[k];else globalThis[k]=v});
+ const input=()=>({value:'',reportValidity:()=>true,focus(){}});
+ const form=()=>({elements:[input(),input(),input()],reset(){this.elements[0].value=this.elements[1].value=''},querySelectorAll(){return []}});
+ const els={entrada:form(),clave:form(),ayuda:{},estado:{},recuperar:{},continuar:{},cancelar:{},retorno:input()};
+ const email='demo@example.invalid';els.entrada.elements[0].value=email;
+ const storage=new Map(),calls=[];
+ mock('document',{getElementById:k=>els[k]});mock('window',{addEventListener(){}});
+ mock('location',new URL('https://example.invalid/'));mock('history',{replaceState(){}});
+ mock('localStorage',{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)});
+ mock('fetch',async (url,opts)=>{
+  calls.push({url,opts});return {ok:true,status:200,json:async()=>url.includes('pkce')?{access_token:'demo',user:{email}}:{}};
+ });
+ recuperacion('https://example.invalid','test');await els.recuperar.onclick();
+ assert.equal(calls.length,1);assert.match(calls[0].url,/recover\?redirect_to=/);
+ assert.equal(JSON.parse(calls[0].opts.body).email,email);
+ globalThis.location=new URL('https://example.invalid/?code=12345678-1234-1234-1234-123456789012');
+ recuperacion('https://example.invalid','test');
+ for(let i=0;i<50&&!els.entrada.hidden;i++)await new Promise(r=>setTimeout(r,2));
+ assert.equal(els.entrada.hidden,true);assert.equal(storage.size,0);
+ const ev={preventDefault(){}};
+ els.clave.elements[0].value='example test 123';await els.clave.onsubmit(ev);assert.equal(calls.length,2);
+ els.clave.elements[1].value='example test 123';await els.clave.onsubmit(ev);
+ assert.equal(calls[2].opts.method,'PUT');assert.equal(calls[2].opts.headers.Authorization,'Bearer demo');
+ assert.equal(els.entrada.hidden,false);assert.equal(els.clave.elements[0].value,'');
+});

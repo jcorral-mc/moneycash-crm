@@ -10,12 +10,21 @@
 <p>Consulta la copia de tu cartera en Supabase. Cada cliente aparece con un código en lugar de su nombre. Usa tu cuenta autorizada del piloto.</p>
 <label>Correo del piloto<input type="email" autocomplete="username" required></label>
 <label>Contraseña del piloto<input type="password" autocomplete="current-password" required></label>
-<button>Entrar al Dashboard</button><p>No uses el token de WhatsApp ni la contraseña de Google. La sesión se conserva solo en esta pestaña.</p><hr><p><a href="./simulador.html">Abrir simulador con clientes ficticios</a></p></form>
+<button>Entrar al Dashboard</button><button id="recuperar" type="button" class="alterno">Olvidé mi contraseña</button><p>No uses el token de WhatsApp ni la contraseña de Google. La sesión se conserva solo en esta pestaña.</p><hr><p><a href="./simulador.html">Abrir simulador con clientes ficticios</a></p></form>
+<form id="clave" method="post" hidden>
+<small>MONEY CASH · PILOTO</small><h1>Crear nueva contraseña</h1>
+<label>Nueva contraseña<input type="password" minlength="12" required autocomplete="new-password"></label>
+<label>Repite la contraseña<input type="password" minlength="12" required autocomplete="new-password"></label>
+<p>Usa al menos 12 caracteres. Elige una clave exclusiva para el piloto.</p>
+<button>Guardar contraseña</button><button type="button" class="alterno" id="cancelar">Cancelar</button></form>
 <div role="status" id="estado"></div>
+<details id="ayuda" hidden><summary>¿El enlace abrió otra página?</summary>
+<p>Si la dirección final muestra <b>code=</b>, copia esa dirección y pégala aquí, en el mismo navegador desde el que pediste el correo. No compartas el enlace por chat.</p>
+<label>Dirección final<input type="password" autocomplete="off" id="retorno"></label><button id="continuar" type="button">Continuar recuperación</button></details>
 <section id="panel" hidden><small id="fecha"></small><h1>Dashboard del corte</h1><p>Los códigos de cliente corresponden a registros de Sheets. Para identificar al cliente, consulta la fila indicada en la pestaña CARTERA del corte original. Los cambios posteriores al corte no aparecen aquí. Ningún ensayo genera un pago, un movimiento bancario o un aviso.</p>
 <div id="cifras"></div>
 <div class="barra"><label>Sección<select id="hoja"></select></label><label>Buscar en la sección<input id="buscar" placeholder="Folio, código o importe"></label></div>
 <h2 id="titulo"></h2><button id="todas">Ver sección completa</button><div id="aviso"></div><p id="cuenta"></p><div id="visor"><table></table></div>
 <div class="barra"><button id="prev">Anterior</button><button id="next">Siguiente</button></div>
 <article id="ensayo" hidden><h2>Ensayar recuperación</h2><p id="caso"></p><label>Abono en pesos<input id="monto" type="number" min="1" step="1"></label><p id="resultado" aria-live="polite"></p></article>
-<dialog id="detalle"><button id="cerrar">Cerrar ficha</button><div id="ficha"></div></dialog></section></main><script type="module" src="js/corte.js?v=6"></script></body></html>
+<dialog id="detalle"><button id="cerrar">Cerrar ficha</button><div id="ficha"></div></dialog></section></main><script type="module" src="js/corte.js?v=7"></script></body></html>
