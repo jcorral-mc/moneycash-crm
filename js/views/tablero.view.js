@@ -8,10 +8,11 @@ const dia=x=>formato('FECHA',x);
 export function tablero(base,info,ver,abrir,nombres=new Map()){
  const m=modelo(base,info.fecha),raiz=$('#cifras');
  const vigentes=m.activos.filter(f=>f.datos.EJECUTIVO!=='JURIDICO');
+ const faltantes=vigentes.filter(({datos:d})=>!((d.FRECUENCIA==='AMERICANO'?d['SALDO CAPITAL']??d.CAPITAL:d.CAPITAL)>0));
  const capital=vigentes.reduce((s,{datos:d})=>s+cent(d.FRECUENCIA==='AMERICANO'?d['SALDO CAPITAL']??d.CAPITAL:d.CAPITAL),0)/100;
  const cards=[
  ['Clientes activos',m.activos.length,'Saldo '+pesos(sumar(m.activos,'SALDO')),'CARTERA',m.activos],
- ['Capital inicial vigente',pesos(capital),'Americanos a capital pendiente','CARTERA',vigentes],
+ [faltantes.length?'Capital vigente parcial':'Capital inicial vigente',pesos(capital),faltantes.length?faltantes.length+' sin capital positivo · Ver casos':'Americanos a capital pendiente','CARTERA',faltantes.length?faltantes:vigentes],
  ['Cobranza',m.cobro.length,'Cuotas pendientes con fecha anterior al corte','CALENDARIOS',m.cobro],
  ['Bancos',pesos(sumar(m.bancos,'SALDO SISTEMA')),m.bancos.length+' cuentas · saldo sistema','BANCOS',m.bancos],
  ['Jurídico',pesos(sumar(m.juridico,'SALDO_MC')),m.juridico.length+' casos con saldo MC','CARTERA_JURIDICO',m.juridico],

@@ -47,7 +47,17 @@ export function montar(root,base,nombres){
   }
   if(lab.historial.length)cola.append(boton('Borrar ensayos de esta sesión',()=>montar(root,base,nombres)));
  }
+ const revision=n('details'),pendientes=[];
+ for(const c of lab.buscar('')){
+  if(c.legal)continue;
+  try{lab.calcular(c)}catch(e){pendientes.push([c,e.message])}
+ }
+ revision.append(n('summary','Créditos por revisar antes de probar · '+pendientes.length));
+ for(const [c,motivo] of pendientes){
+  const el=n('div');el.className='cuota';
+  el.append(n('b',c.etiqueta),n('span',motivo));revision.append(el);
+ }
  busca.oninput=buscar;
- root.replaceChildren(n('summary','Aplicar pago y conciliar · Ensayo'),n('p','Prueba una cuota puntual sin multa, interés americano o abono jurídico. El corte original se conserva. Al cerrar sesión se borran los ensayos.'),busca,lista,ficha,error,cola);
+ root.replaceChildren(n('summary','Aplicar pago y conciliar · Ensayo'),n('p','Prueba una cuota puntual sin multa, interés americano o abono jurídico. El corte original se conserva. Al cerrar sesión se borran los ensayos.'),busca,lista,ficha,error,cola,revision);
  pintar();
 }

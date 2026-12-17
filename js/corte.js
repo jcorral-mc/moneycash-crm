@@ -1,8 +1,8 @@
-import {montar} from './views/ensayo.view.js';
+import {montar} from './views/ensayo.view.js?v=11';
 import {normal} from './services/ensayo.service.js';
 import {mesCorte} from './services/mes.service.js';
 import {recuperacion} from './services/recuperacion.js?v=9';
-import {tablero} from './views/tablero.view.js?v=10';
+import {tablero} from './views/tablero.view.js?v=11';
 import {formato,pesos,diferencia,leerBloque} from './services/corte.service.js';
 import {planAbono} from './services/juridico.service.js';
 const host='https://proyecto-piloto.supabase.co', apikey='PUBLICABLE_PILOTO';
