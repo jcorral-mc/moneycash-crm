@@ -32,7 +32,9 @@ import { abrirBalance } from './balance.view.js';
 import { abrirAvisos } from './avisos.view.js';
 
 // Íconos SVG de línea por módulo (estilo del CRM nuevo, sin emojis)
-const I = {
+import {extras,abrirExtra} from './piloto.view.js';
+const I = Object.create(null);
+const iconos = {
   cartera:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/>',
   pago:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
   cobranza:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.6A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/>',
@@ -61,6 +63,8 @@ const I = {
   balance:'<path d="M12 3v18"/><path d="M5 7h14"/><path d="m5 7-3 6a3.5 3.5 0 0 0 6 0L5 7z"/><path d="m19 7-3 6a3.5 3.5 0 0 0 6 0l-3-6z"/>',
   avisos:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
 };
+Object.assign(I,iconos);
+for(const [k,,icon] of extras)I[k]=I[icon];
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I[k]||''}</svg>`;
 
 export async function renderDashboard(perfil) {
@@ -155,6 +159,7 @@ export async function renderDashboard(perfil) {
       { k:'agenda', t:'Agenda', show:true },
       { k:'autoriz', t:'Autorizaciones', show:veSolic, badge:nSol },
     ]},
+    {id:'g5',t:'Seguimiento',items:extras.map(([k,t,,roles])=>({k,t,show:roles.includes(rol)}))},
     { id:'g4', t:'Admin', items:[
       { k:'equipo', t:'Equipo', show:rol==='ADMIN' },
       { k:'avisos', t:'Avisos', show:rol==='ADMIN' },
@@ -199,6 +204,7 @@ export async function renderDashboard(perfil) {
 
   // Módulos
   const on = (k, fn) => { const b=root.querySelector('#m-'+k); if (b) b.addEventListener('click', fn); };
+  for(const [k] of extras)on(k,()=>abrirExtra(k,perfil));
   on('cartera', ()=>abrirClientes(perfil));
   on('pago', ()=>abrirAplicarPago('', perfil, ()=>reload(perfil)));
   on('americano', ()=>abrirPagoAmericano('', perfil, ()=>reload(perfil)));

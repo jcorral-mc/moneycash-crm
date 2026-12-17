@@ -12,7 +12,7 @@ export function estaImpuntual(fechaPago, hoy) {
 }
 
 const fdate = (d) => d ? new Date(d).toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'}) : '—';
-const pf = (v) => { if(!v) return null; const d=new Date(v); return isNaN(d)?null:d; };
+const pf = (v) => { if(!v) return null; const d=new Date(/^\d{4}-\d{2}-\d{2}$/.test(v)?v+'T00:00:00':v); return isNaN(d)?null:d; };
 
 /** Agrupa calendarios por cliente (norm). */
 export function agruparCalendario(calRows) {

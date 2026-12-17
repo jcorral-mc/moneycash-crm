@@ -8,7 +8,7 @@ async function todo(tabla, cols) {
 }
 export async function cargarBalance() {
   const [desglose, movimientos, cartera, bancos] = await Promise.all([
-    todo('desglose','fecha,interes,multa,capital'),
+    todo('desglose','fecha,interes,tipo,capital'),
     todo('movimientos','fecha,origen,monto'),
     todo('cartera','surtimiento,comision_apertura'),
     db.from('bancos').select('cuenta,saldo_sistema').then(r=>r.data||[]),

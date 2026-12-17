@@ -4,6 +4,7 @@ import { el, money, norm } from '../lib/dom.js';
 import { fetchCartera, fetchCalendarioCliente } from '../repositories/clientes.repo.js';
 import { fetchPendientesByCliente, fetchBancos, insertPendiente, fetchUltimosPagos,
          descuentoVigente, perdonMultaVigente, solicitarQuitarMulta, solicitarDescuento } from '../repositories/pagos.repo.js';
+import { pronto } from '../services/pronto.service.js';
 import { registrarPagoPendiente, infoPago } from '../services/pagos.service.js';
 
 const U = s => String(s||'').toUpperCase();
@@ -33,7 +34,7 @@ export async function abrirAplicarPago(nombre, perfil, onDone) {
 
       <div id="p-form" style="display:none">
         <label class="alab">Tipo de pago</label>
-        <div class="p-tipos">
+        <div class="p-tipos"><button style="display:none" class="p-tp" id="p-pronto" data-t="PRONTO"></button>
           <button type="button" class="p-tp on" data-t="NORMAL"><span id="lbl-normal">Pago del periodo</span><b id="v-sug"></b></button>
           <button type="button" class="p-tp" data-t="LIQUIDAR"><span id="lbl-liq">Liquidar (50% inter\u00e9s)</span><b id="v-liq"></b></button>
           <button type="button" class="p-tp" data-t="MINIMO"><span>M\u00ednimo (solo inter\u00e9s)</span><b id="v-min"></b></button>
@@ -96,6 +97,9 @@ export async function abrirAplicarPago(nombre, perfil, onDone) {
     ]);
     const info = infoPago(cRow, cal, pend, { descuentoAutorizado:descAut, perdonVigente:perdon, ultimos });
     SEL = { nombre:nom, cRow, cal, pend }; INFO = info;
+    info.oferta=pronto(cRow,cal,pend);
+    $('#p-pronto').style.display=info.oferta?'block':'none';
+    $('#p-pronto').textContent=info.oferta?'Pronto pago · $'+info.oferta.monto.toFixed(2):'';
     pintarInfo(nom, info);
   }
 
@@ -135,7 +139,7 @@ export async function abrirAplicarPago(nombre, perfil, onDone) {
   ov.querySelectorAll('.p-tp').forEach(btn => btn.addEventListener('click', () => {
     TIPO = btn.dataset.t; setTipoUI(TIPO);
     if (!INFO) return;
-    if (TIPO==='NORMAL') $('#p-monto').value = INFO.montoACobrar>0?INFO.montoACobrar:'';
+    if(TIPO==='PRONTO') $('#p-monto').value=INFO.oferta.monto; else if (TIPO==='NORMAL') $('#p-monto').value = INFO.montoACobrar>0?INFO.montoACobrar:'';
     else if (TIPO==='LIQUIDAR') $('#p-monto').value = (INFO.descuentoAutorizado!=null?INFO.descuentoAutorizado:INFO.liquidar50)||'';
     else if (TIPO==='MINIMO') $('#p-monto').value = INFO.montoMinimo>0?INFO.montoMinimo:'';
     else $('#p-monto').value='';

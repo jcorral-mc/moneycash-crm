@@ -1,40 +1,15 @@
-// Vista de Login (réplica de login.html del Script, look bancario)
 import { login } from '../services/auth.service.js';
 import { el } from '../lib/dom.js';
-
-export function renderLogin(onSuccess) {
-  const root = el(`
-    <div class="login-screen">
-      <div class="login-box">
-        <img class="login-logo-img" src="img/logo.png" alt="MoneyCash">
-        <div class="login-sub">Soluciones financieras · Sistema de cartera</div>
-        <label>Correo</label>
-        <input type="email" id="lg-email" autocomplete="username">
-        <label>Contraseña</label>
-        <input type="password" id="lg-pass" autocomplete="current-password">
-        <button id="lg-btn">Entrar</button>
-        <div class="login-err" id="lg-err"></div>
-      </div>
-    </div>`);
-
-  const email = root.querySelector('#lg-email');
-  const pass  = root.querySelector('#lg-pass');
-  const btn   = root.querySelector('#lg-btn');
-  const err   = root.querySelector('#lg-err');
-
-  async function submit() {
-    err.style.display='none';
-    if (!email.value.trim() || !pass.value) { err.textContent='Pon tu correo y contraseña.'; err.style.display='block'; return; }
-    btn.textContent='Entrando…'; btn.disabled=true;
-    try {
-      const session = await login(email.value.trim(), pass.value);
-      onSuccess(session);
-    } catch (e) {
-      btn.textContent='Entrar'; btn.disabled=false;
-      err.textContent='Correo o contraseña incorrectos.'; err.style.display='block';
-    }
-  }
-  btn.addEventListener('click', submit);
-  pass.addEventListener('keydown', e => { if (e.key==='Enter') submit(); });
-  return root;
+import { ROLES } from '../config.js';
+export function renderLogin(onSuccess){
+ const root=el(`<div class="login-screen"><div class="login-box">
+ <h1 style="color:#102b48;letter-spacing:-1px">MONEY<span style="color:#ab7b32">CASH</span></h1>
+ <p style="color:#546577;margin:10px 0 24px;line-height:1.5">CRM de pruebas · Datos ficticios<br>Elige un perfil para simular la operación.</p>
+ <label for="perfil">Perfil de prueba</label>
+ <select id="perfil" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:9px">${Object.entries(ROLES).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select>
+ <button id="lg-btn">Entrar al simulador</button>
+ <p style="font-size:13px;line-height:1.5;color:#657388;margin-top:18px">No ingreses datos reales. Recarga para restablecer los ejemplos. No se envían mensajes.</p>
+ <div role="alert"></div></div></div>`);
+ root.querySelector('button').onclick=async()=>{try{await onSuccess(await login(root.querySelector('select').value+'@example.invalid','simulado'))}catch(e){root.querySelector('[role=alert]').textContent=e.message}};
+ return root;
 }

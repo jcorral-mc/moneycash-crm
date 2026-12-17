@@ -1,7 +1,7 @@
 // Avisos de WhatsApp por etapa — mensajes idénticos a los eventos del Script.
 // Números del equipo (formato +521XXXXXXXXXX). Completa CESAR/LORENA cuando los tengas.
 export const WHATSAPP = {
-  EDUARDO:'+5213326541986', HUGO:'+5213346498739', VANE:'+5218135085224',
+  EDUARDO:'0000000000', HUGO:'0000000000', VANE:'0000000000',
   CESAR:'', LORENA:'', JORGE:'', TABATA:'',
 };
 
@@ -40,5 +40,5 @@ export function avisoPorEtapa(prospecto, etapa) {
 export function linkWhatsApp(tel, msg) {
   const num = String(tel||'').replace(/[^\d]/g,'');
   if (!num) return '';
-  return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+  return `#simulado/${num}?text=${encodeURIComponent(msg)}`;
 }

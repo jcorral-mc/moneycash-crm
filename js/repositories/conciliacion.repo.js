@@ -1,3 +1,4 @@
+import {fechaLocal} from '../services/pronto.service.js';
 // Repositorio de Conciliación — lee pendientes y EJECUTA el plan de aplicación.
 import { db } from '../lib/supabase.js';
 import { agregarMovimientoBanco } from './bancos.repo.js';
@@ -13,7 +14,7 @@ export async function marcarPendiente(id, estatus, por) {
 }
 
 /** Ejecuta el plan calculado por planAplicarPago: calendario, saldo, banco, desglose, y marca APLICADO. */
-export async function ejecutarPlan(plan, carteraId, pendienteId, por) {
+async function aplicar(plan, carteraId, pendienteId, por) {
   // 1) Actualizar pagos del calendario
   for (const u of plan.calUpdates) {
     const patch = { pagado: u.pagado };
@@ -50,7 +51,7 @@ export async function ejecutarPlan(plan, carteraId, pendienteId, por) {
     }
   }
   // 5) Desglose (uno por concepto: abono y multa van separados)
-  const hoy = new Date().toISOString().slice(0,10);
+  const hoy = fechaLocal();
   for (const d of plan.desglose) {
     await db.from('desglose').insert({ cartera_id:carteraId, banco_id:bancoId, fecha:hoy, cliente:plan.cliente,
       ejecutivo:plan.ejecutivo, pago:d.pago, capital:d.capital, interes:d.interes, tipo:d.tipo, forma_pago:'' });
@@ -58,4 +59,20 @@ export async function ejecutarPlan(plan, carteraId, pendienteId, por) {
   // 6) Marcar el pendiente como APLICADO
   await marcarPendiente(pendienteId, 'APLICADO', por);
   return { ok:true, detalle: plan.detalle };
+}
+
+// Serializa aprobaciones en una sola pestaña del simulador.
+let cola=Promise.resolve();
+export function ejecutarPlan(plan,carteraId,pendienteId,por){
+ const tarea=cola.then(async()=>{
+   const {data:p}=await db.from('pagos_pendientes').select('*').eq('id',pendienteId).maybeSingle();
+   if(p?.estatus!=='PENDIENTE'||p.cliente!==plan.cliente)throw Error('El pago no está pendiente');
+   if(plan.cuenta){
+     const {data:b}=await db.from('bancos').select('*').ilike('cuenta',plan.cuenta).maybeSingle();
+     if(!b||b.activo===false)throw Error('Cuenta no disponible');
+   }
+   return aplicar(plan,carteraId,pendienteId,por);
+ });
+ cola=tarea.catch(()=>{});
+ return tarea;
 }

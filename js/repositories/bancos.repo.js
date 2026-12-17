@@ -1,10 +1,11 @@
+import {fechaLocal} from '../services/pronto.service.js';
 // Repositorio de Bancos — movimientos afectan saldos automáticamente. RÉPLICA de las
 // funciones del Script: _bancosAgregarMovimiento, ejecutarTransferencia/MovimientoDirecto,
 // solicitar*, aprobar autorización, reversarMovimiento.
 import { db } from '../lib/supabase.js';
 import { logAudit } from '../lib/audit.js';
 
-const hoy = () => new Date().toISOString().slice(0,10);
+const hoy = () => fechaLocal();
 const money = n => '$'+Number(n||0).toLocaleString('es-MX',{maximumFractionDigits:0});
 
 export async function fetchBancos() {

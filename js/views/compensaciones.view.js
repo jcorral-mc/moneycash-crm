@@ -73,7 +73,7 @@ export async function abrirCompensaciones(perfil) {
         const val=e.pct===0?'Sin comisión':(e.pct+'%'+(e.apertura?' + apertura':''));
         return `<div class="comp-esc ${aqui?'aqui':''} ${e.pct===0?'cero':''}"><span>${lbl}${aqui?' \u2190 aquí':''}</span><span>${val}</span></div>`;
       }).join('')}</div>
-      <div class="mt" style="text-align:center;margin-top:10px">Base: ${money(calc.base)} · Meta = ${money(calc.meta)}</div>`;
+      <div class="mt" style="text-align:center;margin-top:10px">Base: ${money(calc.base)} · Meta = ${money(calc.meta)} · Falta cobrar ${money(Math.max(0,calc.meta-calc.cobrado))}</div>`;
   }
 
   async function equipo(cont) {
@@ -81,13 +81,13 @@ export async function abrirCompensaciones(perfil) {
     cont.innerHTML = `
       <div class="kpis kpis-3">
         <div class="kcard"><div class="klab">Meta total</div><div class="kval num">${money(totales.meta)}</div></div>
-        <div class="kcard"><div class="klab">Cobrado</div><div class="kval num" style="color:var(--green)">${money(totales.cobrado)}</div></div>
+        <div class="kcard"><div class="klab">Cobrado</div><div class="kval num" style="color:var(--green)">${money(totales.cobrado)}</div></div><div class="kcard"><div class="klab">Falta cobrar</div><div class="kval num">${money(Math.max(0,totales.meta-totales.cobrado))}</div></div>
         <div class="kcard"><div class="klab">Comisiones</div><div class="kval num" style="color:var(--gold)">${money(totales.comision)}</div></div>
       </div>
       ${filas.map(f=>`<div class="fcard" style="border-left:4px solid ${colPct(f.pct)}">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>${f.ejecutivo}</b><span style="font-weight:700;color:${colPct(f.pct)}">${f.pct}%</span></div>
         <div class="comp-barra mini"><div class="comp-fill" style="width:${Math.min(100,f.pct)}%;background:${colPct(f.pct)}"></div></div>
-        <div style="display:flex;justify-content:space-between;font-size:.72em;color:var(--slate);margin-top:6px"><span>Cobrado ${money(f.cobrado)} / ${money(f.meta)}</span><span>Comisión <b style="color:var(--ink)">${money(f.comision)}</b></span></div>
+        <div style="display:flex;justify-content:space-between;font-size:.72em;color:var(--slate);margin-top:6px"><span>Cobrado ${money(f.cobrado)} / ${money(f.meta)} · Faltan ${money(Math.max(0,f.meta-f.cobrado))}</span><span>Comisión <b style="color:var(--ink)">${money(f.comision)}</b></span></div>
       </div>`).join('')||'<div class="note">Sin bases configuradas para este mes.</div>'}`;
   }
 

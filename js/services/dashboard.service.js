@@ -1,3 +1,4 @@
+import {fechaLocal} from '../services/pronto.service.js';
 // Lógica del Dashboard — RÉPLICA de obtenerResumenDashboard (Apps Script).
 import { norm } from '../lib/dom.js';
 const U = s => String(s||'').toUpperCase();
@@ -23,8 +24,8 @@ export function construirResumen(carteraRows, desgloseRows, rol, ejecutivo) {
   // Cobrado del MES y de HOY (desde DESGLOSE) + interés cobrado (ingreso real)
   let cobradoMes=0, cobradoHoy=0, intHoy=0, intCobradoMes=0;
   const ahora = new Date();
-  const yyMM = ahora.toISOString().slice(0,7);     // 'yyyy-MM'
-  const hoyISO = ahora.toISOString().slice(0,10);  // 'yyyy-MM-dd'
+  const yyMM = fechaLocal().slice(0,7);     // 'yyyy-MM'
+  const hoyISO = fechaLocal();  // 'yyyy-MM-dd'
   for (const r of (desgloseRows||[])) {
     if (!r.fecha) continue;
     if (rol==='EJECUTIVO' && norm(r.ejecutivo)!==norm(ejecutivo)) continue;

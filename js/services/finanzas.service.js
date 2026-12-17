@@ -12,17 +12,15 @@ export function construirBalance(desglose, movimientos, cartera, bancos, mes, an
   const yyMM = `${y}-${String(m+1).padStart(2,'0')}`;
 
   // INGRESOS
-  let intereses=0, multas=0, capitalRecuperado=0;
+  let intereses=0, multas=0, capitalRecuperado=0, comision=0;
   for (const r of (desglose||[])) {
     if (!enMes(r.fecha, yyMM)) continue;
-    intereses += Number(r.interes)||0;
-    multas    += Number(r.multa)||0;
+    const tipo=String(r.tipo||'').toUpperCase();
+    if(tipo==='APERTURA')comision+=Number(r.interes)||0;
+    else if(tipo==='MULTA')multas+=Number(r.interes)||0;
+    else intereses+=Number(r.interes)||0;
     capitalRecuperado += Number(r.capital)||0;
   }
-  // Comisión de apertura realizada (créditos surtidos en el mes)
-  let comision=0;
-  for (const c of (cartera||[])) { if (enMes(c.surtimiento, yyMM)) comision += Number(c.comision_apertura)||0; }
-
   // EGRESOS + entradas extraordinarias (otros ingresos), desde el libro de movimientos
   const egr = { 'GASTOS FIJOS':0, 'GASTOS VARIOS':0, 'NOMINA':0, 'INTERESES':0, 'DILIGENCIAS':0 };
   let otrosIngresos=0;

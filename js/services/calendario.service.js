@@ -7,7 +7,7 @@ const iso = d => { const x=new Date(d); return x.toISOString().slice(0,10); };
 export function generarFechas(freq, plazo, tipo, fechaSurtido) {
   const F = U(freq), T = U(tipo);
   const esAmericano = (T === 'AMERICANO' || F === 'AMERICANO');
-  let fecha = fechaSurtido ? new Date(fechaSurtido) : new Date();
+  let fecha = fechaSurtido ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(fechaSurtido)?fechaSurtido+'T12:00:00':fechaSurtido) : new Date();
   fecha.setHours(12,0,0,0);
   let fechaPago = new Date(fecha);
   const diaSemana = fecha.getDay(), diaMes = fecha.getDate();

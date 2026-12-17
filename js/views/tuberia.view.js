@@ -301,7 +301,7 @@ export async function abrirTuberia(perfil) {
         try {
           await repo.solicitarDocumentos(pr, arr, perfil);
           const msg = 'Hola ' + pr.nombre + ', para continuar tu crédito necesitamos: ' + sel.map(d => d.nombre).join(', ') + '.';
-          window.open(linkWhatsApp(pr.telefono, msg), '_blank');
+          alert('Simulación. No se envió ningún mensaje.');
           refresh();
         } catch (e) { alert('❌ ' + e.message); btn.disabled = false; }
       });

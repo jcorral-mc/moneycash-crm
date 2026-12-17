@@ -70,7 +70,7 @@ export async function abrirAvisos(perfil) {
     if (!numeroValido(ct.num)) return alert('Número inválido: usa +521 y 10 dígitos.');
     const msg = 'Prueba MoneyCash CRM: si recibes esto, tu WhatsApp quedó bien configurado.';
     const tel = ct.num.replace(/[^0-9]/g, '');
-    window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(msg), '_blank');
+    alert('Simulación. No se envió ningún mensaje.');
   }
 
   async function guardar() {

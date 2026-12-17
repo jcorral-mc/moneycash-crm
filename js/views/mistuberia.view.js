@@ -94,7 +94,7 @@ export async function abrirMisTuberia(perfil) {
     const sem = semaforo(p);
     const dias = diasDe(p);
     const tipo = p.tipo_cliente || p.tipo || '';
-    const tel = p.telefono ? `<a href="tel:${p.telefono}" class="tub-c-meta" style="color:var(--steel);text-decoration:none">${p.telefono}</a>` : '';
+    const tel = p.telefono ? `<a href="#simulado" class="tub-c-meta" style="color:var(--steel);text-decoration:none">${p.telefono}</a>` : '';
     const ejec = (perfil.rol !== 'EJECUTIVO' && p.ejecutivo) ? `<span class="tub-c-meta">· ${p.ejecutivo}</span>` : '';
     return `<div class="tub-card">
       <div class="tub-c-top">

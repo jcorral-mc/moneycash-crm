@@ -1,5 +1,6 @@
 // Lógica de Aplicación de Pagos — RÉPLICA de registrarPagoPendiente (Apps Script).
 // Crea el pago PENDIENTE (no afecta saldo hasta conciliar). Reparto por %, multa FIFO.
+import { pronto,fechaLocal } from './pronto.service.js';
 import { norm } from '../lib/dom.js';
 import { estaImpuntual } from './clientes.service.js';
 
@@ -36,7 +37,7 @@ function hayPerdonVigente() { return false; }
 export function infoPago(carteraRow, calRows, pendientesRows, extra) {
   extra = extra || {};
   const hoy = new Date(); hoy.setHours(0,0,0,0);
-  const pf = v => v ? new Date(v) : null;
+  const pf = v => v ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(v)?v+'T00:00:00':v) : null;
   const fdate = d => d ? new Date(d).toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'2-digit'}) : '';
   const pagos = (calRows||[]).slice().sort((a,b)=>(a.n_pago||0)-(b.n_pago||0));
   const yaReg = nPagosConPendiente(pendientesRows, carteraRow.nombre);
@@ -122,7 +123,7 @@ export function registrarPagoPendiente(carteraRow, calRows, pendientesRows, dato
 
   let cap=0, intt=0, multa=0, monto=parseFloat(datos.monto)||0, nPago=0, tipo=datos.tipo||'NORMAL';
   const direccionExcedente = datos.direccionExcedente || 'SIGUIENTE';
-  const pf = v => v ? new Date(v) : null;
+  const pf = v => v ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(v)?v+'T00:00:00':v) : null;
 
   // Multa FIFO: suma de multas (impuntual−puntual) de los vencidos que el monto cubre completos.
   const multaFIFO = () => {
@@ -142,7 +143,11 @@ export function registrarPagoPendiente(carteraRow, calRows, pendientesRows, dato
   const pctCap = () => { let v=parseFloat(carteraRow.pct_cap)||0; if(v>1)v/=100; return v; };
   const pctInt = () => { let v=parseFloat(carteraRow.pct_int)||0; if(v>1)v/=100; return v; };
 
-  if (tipo === 'MINIMO') {
+  if(tipo==='PRONTO'){
+    const o=pronto(carteraRow,calRows,pendientesRows);
+    if(!o||monto!==o.monto)throw Error('Monto o fecha fuera de pronto pago');
+    nPago=o.pago.n_pago;cap=o.capital;intt=o.interes;
+  } else if (tipo === 'MINIMO') {
     if (!prox) throw new Error('Este cliente no tiene pagos pendientes.');
     nPago = prox.n_pago;
     intt = Math.round((Number(prox.interes)>0) ? Number(prox.interes) : (parseFloat(carteraRow.pg_int)||0));
@@ -177,7 +182,7 @@ export function registrarPagoPendiente(carteraRow, calRows, pendientesRows, dato
 
   const record = {
     cliente: datos.cliente, ejecutivo: ej, cuenta: datos.cuenta||'',
-    fecha: new Date().toISOString().slice(0,10),
+    fecha: fechaLocal(),
     monto, n_pago: nPago, capital: cap, interes: intt, multa,
     tipo, forma_pago: U(datos.formaPago||'TRANSFERENCIA'), excedente_a: direccionExcedente,
     estatus: 'PENDIENTE', capturado_por: perfil.email || perfil.nombre || '',

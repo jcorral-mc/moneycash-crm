@@ -3,6 +3,7 @@
 // El repo ejecuta el plan. Cubre crédito simple: MINIMO / LIQUIDAR / NORMAL / PARCIAL.
 const U = s => String(s||'').toUpperCase();
 
+import {pronto} from './pronto.service.js';
 export function planAplicarPago(carteraRow, calRows, p) {
   const tipo = U(p.tipo);
   if (/^AM_|AMERICANO/.test(tipo)) return aplicarAmericano(carteraRow, calRows, p);
@@ -17,6 +18,19 @@ export function planAplicarPago(carteraRow, calRows, p) {
   const plan = { calUpdates:[], calInserts:[], desglose:[], bancoIngreso:0,
                  cuenta:p.cuenta, cliente:p.cliente, ejecutivo:p.ejecutivo, saldo:saldo, saldo_capital:null, saldo_interes:null, detalle:'' };
 
+  if(tipo==='PRONTO'){
+    const o=pronto(carteraRow,cal,[],p.fecha);
+    if(!o||!p.fecha||o.monto!==monto||o.pago.n_pago!==nPago||saldo<o.cuota)throw Error('Revisar pronto pago y calendario');
+    plan.calUpdates.push({id:o.pago.id,pagado:o.cuota,estatus:'PAGADO (PRONTO)'});
+    plan.desglose.push({tipo,pago:monto,capital:o.capital,interes:o.interes});
+    plan.bancoIngreso=monto;
+    plan.saldo=saldo-o.cuota;
+    plan.saldo_capital=Number(carteraRow.saldo_capital)-o.capital;
+    plan.saldo_interes=plan.saldo-plan.saldo_capital;
+    if(!Number.isFinite(plan.saldo_capital)||plan.saldo_capital<0||plan.saldo_interes<0) throw Error('Revisar desglose del saldo');
+    plan.detalle='Pronto pago #'+nPago;
+    return plan;
+  }
   if (tipo === 'MINIMO') {
     const pg = cal.find(x=>x.n_pago===nPago) || cal.find(x=>U(x.estatus).indexOf('PAGADO')<0);
     if (!pg) throw new Error('No se encontró el pago pendiente para el mínimo.');
