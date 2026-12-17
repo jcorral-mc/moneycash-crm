@@ -83,11 +83,11 @@ test('Recuperación de punta a punta con servicio ficticio sin red',async t=>{
  mock('fetch',async (url,opts)=>{
   calls.push({url,opts});return {ok:true,status:200,json:async()=>(url.includes('pkce')||url.endsWith('/verify'))?{access_token:'demo',user:{email}}:{}};
  });
- recuperacion('https://example.invalid','test');await els.recuperar.onclick();
+ let cuentaPiloto=recuperacion('https://example.invalid','test');await els.recuperar.onclick();
  assert.equal(calls.length,1);assert.match(calls[0].url,/recover\?redirect_to=/);
  assert.equal(JSON.parse(calls[0].opts.body).email,email);
  globalThis.location=new URL('https://example.invalid/?code=12345678-1234-1234-1234-123456789012');
- recuperacion('https://example.invalid','test');
+ cuentaPiloto=recuperacion('https://example.invalid','test');
  for(let i=0;i<50&&!els.entrada.hidden;i++)await new Promise(r=>setTimeout(r,2));
  assert.equal(els.entrada.hidden,true);assert.equal(storage.size,0);
  const ev={preventDefault(){}};
@@ -103,6 +103,16 @@ test('Recuperación de punta a punta con servicio ficticio sin red',async t=>{
  assert.equal(calls.at(-1).url,'https://example.invalid/auth/v1/verify');
  assert.equal(JSON.parse(calls.at(-1).opts.body).type,'recovery');
  els.cancelar.onclick();
+ cuentaPiloto.cambiar('');
+ assert.equal(els.clave.hidden,true);
+ cuentaPiloto.cambiar('sesion-ficticia');
+ assert.equal(els.clave.hidden,false);
+ els.clave.elements[0].value=els.clave.elements[1].value='test local solo 123';
+ await els.clave.onsubmit(ev);
+ assert.equal(calls.at(-2).opts.method,'PUT');
+ assert.equal(calls.at(-2).opts.headers.Authorization,'Bearer sesion-ficticia');
+ assert.equal(els.clave.hidden,true);
+ assert.equal(els.entrada.hidden,false);
 });
 import {enlaceDeCorreo} from '../js/services/recuperacion.js';
 test('Solo admite recuperación del proyecto exacto sin reenviar destinos del correo',()=>{

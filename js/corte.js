@@ -1,4 +1,4 @@
-import {recuperacion} from './services/recuperacion.js?v=8';
+import {recuperacion} from './services/recuperacion.js?v=9';
 import {tablero} from './views/tablero.view.js';
 import {formato,pesos,diferencia,leerBloque} from './services/corte.service.js';
 import {planAbono} from './services/juridico.service.js';
@@ -21,7 +21,7 @@ function salir(){
  const old=token;token='';carga++;clearTimeout(reloj);datos=[];info=null;entrada.reset();
  for(const s of ['#cifras','table','#resultado','#caso','#cuenta','#fecha','#hoja','#estado','#aviso'])$(s).replaceChildren();
  $('#buscar').value='';$('#monto').value='';$('#monto').oninput=null;
- $('#ensayo').hidden=panel.hidden=$('#salir').hidden=true;entrada.hidden=false;
+ $('#cambiar').hidden=$('#ensayo').hidden=panel.hidden=$('#salir').hidden=true;entrada.hidden=false;
  if(old)post('/auth/v1/logout?scope=local',{},old).catch(()=>{});
 }
 $('#salir').onclick=salir;
@@ -31,6 +31,11 @@ function consultar(p_bloque,p_desde=0){
 }
 const recuperar=apikey==='PUBLICABLE'+'_PILOTO'?{ocupado:()=>true}:recuperacion(host,apikey);
 if(apikey==='PUBLICABLE'+'_PILOTO'){document.querySelector('#recuperar').disabled=true;document.querySelector('#estado').textContent='Acceso habilitado únicamente en el sitio privado.'}
+$('#cambiar').onclick=()=>{
+ if(!token||recuperar.ocupado())return;
+ const sesion=token;
+ token='';salir();recuperar.cambiar(sesion);
+};
 entrada.onsubmit=async e=>{
  if(recuperar.ocupado()){e.preventDefault();return}
  e.preventDefault();
@@ -43,7 +48,7 @@ entrada.onsubmit=async e=>{
  info=await consultar('RESUMEN');
  if(!token)return;
  reloj=setTimeout(salir,Math.min(900000,(auth.expires_in||900)*1000));
- recuperar.limpiar();entrada.hidden=true;panel.hidden=$('#salir').hidden=false;
+ recuperar.limpiar();entrada.hidden=true;$('#cambiar').hidden=panel.hidden=$('#salir').hidden=false;
  $('#fecha').textContent='SOLO LECTURA · Versión de Sheets del '+new Date(info.fecha).toLocaleString('es-MX',{timeZone:'America/Mexico_City'})+' · Guadalajara';
  for(const k of Object.keys(info.conteos).sort())hoja.add(new Option(k.replaceAll('_',' ')+' · '+info.conteos[k],k));
  hoja.disabled=true;$('#estado').textContent='Comprobando saldos y calendarios…';

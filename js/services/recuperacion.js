@@ -110,5 +110,12 @@ export function recuperacion(host,apikey){
  if(u.searchParams.has('code')||u.searchParams.has('error')||location.hash.includes('error=')){
   history.replaceState(null,'',location.pathname);canjear(extraerCodigo(u.href));
  }
- return {ocupado:()=>ocupado,limpiar};
+ function cambiar(sesion){
+  if(!sesion||ocupado)return;
+  limpiar();acceso=sesion;entrada.hidden=true;clave.hidden=false;
+  mensaje('Elige una nueva contraseña para el piloto. Al guardar tendrás que entrar de nuevo.');
+  temporizador=setTimeout(()=>volver('Sesión vencida. Vuelve a entrar.'),600000);
+  nueva.focus();
+ }
+ return {ocupado:()=>ocupado,limpiar,cambiar};
 }
