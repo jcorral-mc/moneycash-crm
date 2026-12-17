@@ -1,4 +1,4 @@
-import {recuperacion} from './services/recuperacion.js';
+import {recuperacion} from './services/recuperacion.js?v=8';
 import {tablero} from './views/tablero.view.js';
 import {formato,pesos,diferencia,leerBloque} from './services/corte.service.js';
 import {planAbono} from './services/juridico.service.js';

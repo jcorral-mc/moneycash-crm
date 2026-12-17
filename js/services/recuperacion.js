@@ -12,6 +12,15 @@ export function extraerCodigo(valor){
   return codigo;
  }catch{return null}
 }
+export function enlaceDeCorreo(valor,host){
+ try{
+  const u=new URL(valor),q=u.searchParams;
+  if(u.origin!==host||u.protocol!=='https:'||u.username||u.password||u.hash||u.pathname!=='/auth/v1/verify')return null;
+  if(q.getAll('type').length!==1||q.get('type')!=='recovery'||q.getAll('token').length!==1)return null;
+  const token=q.get('token');
+  return /^[A-Za-z0-9_-]{32,256}$/.test(token)?token:null;
+ }catch{return null}
+}
 export function recuperacion(host,apikey){
  const $=id=>document.getElementById(id);
  const entrada=$('entrada'),clave=$('clave'),correo=entrada.elements[0],ayuda=$('ayuda');
@@ -57,18 +66,20 @@ export function recuperacion(host,apikey){
    localStorage.setItem(key,JSON.stringify(p));
    const destino=location.origin+'/';
    await pedir('recover?redirect_to='+encodeURIComponent(destino),{email,code_challenge:await huella(verificador),code_challenge_method:'s256'});
-   ayuda.hidden=false;
-   mensaje('Si tu cuenta está registrada, recibirás un correo de Supabase. Abre el enlace más reciente en este mismo navegador. Revisa también el correo no deseado.');
+   ayuda.hidden=false;ayuda.open=true;
+   mensaje('Si tu cuenta está registrada, recibirás un correo de Supabase. Puedes copiar el enlace sin abrirlo y usar el recuadro de abajo.');
   }catch(e){mensaje(e.message==='429'?'Espera unos minutos antes de volver a solicitarlo.':'No se pudo solicitar el enlace. Revisa la conexión y permite el almacenamiento de este sitio.')}
   finally{bloquear(false)}
  };
- async function canjear(codigo){
+ async function canjear(codigo,hash=null){
   if(ocupado)return;
   const p=pendiente();
-  if(!codigo||!p){mensaje('Abre el enlace más reciente en el navegador donde lo solicitaste o pide uno nuevo.');return}
+  if((!codigo&&!hash)||!p){mensaje('Abre el enlace más reciente en el navegador donde lo solicitaste o pide uno nuevo.');return}
   bloquear(true);mensaje('Verificando enlace…');
   try{
-   const sesion=await pedir('token?grant_type=pkce',{auth_code:codigo,code_verifier:p.verificador});
+   const verificar=code=>pedir('token?grant_type=pkce',{auth_code:code,code_verifier:p.verificador});
+   let sesion=hash?await pedir('verify',{type:'recovery',token_hash:hash}):await verificar(codigo);
+   if(hash&&!sesion.access_token&&sesion.auth_code)sesion=await verificar(sesion.auth_code);
    if(!sesion.access_token||!sesion.user?.email||await huella(sesion.user.email.toLowerCase())!==p.cuenta)throw Error();
    limpiar();acceso=sesion.access_token;entrada.hidden=true;clave.hidden=false;mensaje('');
    temporizador=setTimeout(()=>volver('Sesión vencida. Solicita otro enlace.'),600000);
@@ -76,7 +87,14 @@ export function recuperacion(host,apikey){
   }catch{mensaje('El enlace no se pudo verificar. Abre el último correo en el mismo navegador o solicita otro enlace.')}
   finally{bloquear(false)}
  }
- $('continuar').onclick=()=>{const codigo=extraerCodigo($('retorno').value);$('retorno').value='';canjear(codigo)};
+ $('continuar').onclick=()=>{
+  const valor=$('retorno').value.trim();$('retorno').value='';
+  const hash=enlaceDeCorreo(valor,host);
+  if(hash)return canjear(null,hash);
+  const codigo=extraerCodigo(valor);
+  if(codigo&&[location.origin,'https://moneycash-crm-piloto.vercel.app'].includes(new URL(valor).origin))return canjear(codigo);
+  mensaje('No se reconoce este enlace. Copia el botón del correo nuevo de Supabase sin abrirlo.');
+ };
  clave.onsubmit=async e=>{
   e.preventDefault();if(!acceso||ocupado)return;
   if(nueva.value!==repetir.value){mensaje('Las contraseñas no coinciden.');return}

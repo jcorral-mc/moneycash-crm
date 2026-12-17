@@ -81,7 +81,7 @@ test('Recuperación de punta a punta con servicio ficticio sin red',async t=>{
  mock('location',new URL('https://example.invalid/'));mock('history',{replaceState(){}});
  mock('localStorage',{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)});
  mock('fetch',async (url,opts)=>{
-  calls.push({url,opts});return {ok:true,status:200,json:async()=>url.includes('pkce')?{access_token:'demo',user:{email}}:{}};
+  calls.push({url,opts});return {ok:true,status:200,json:async()=>(url.includes('pkce')||url.endsWith('/verify'))?{access_token:'demo',user:{email}}:{}};
  });
  recuperacion('https://example.invalid','test');await els.recuperar.onclick();
  assert.equal(calls.length,1);assert.match(calls[0].url,/recover\?redirect_to=/);
@@ -95,4 +95,18 @@ test('Recuperación de punta a punta con servicio ficticio sin red',async t=>{
  els.clave.elements[1].value='example test 123';await els.clave.onsubmit(ev);
  assert.equal(calls[2].opts.method,'PUT');assert.equal(calls[2].opts.headers.Authorization,'Bearer demo');
  assert.equal(els.entrada.hidden,false);assert.equal(els.clave.elements[0].value,'');
+
+ await els.recuperar.onclick();
+ els.retorno.value='https://example.invalid/auth/v1/verify?type=recovery&token='+'a'.repeat(64);
+ await els.continuar.onclick();
+ assert.equal(els.retorno.value,'');assert.equal(els.entrada.hidden,true);
+ assert.equal(calls.at(-1).url,'https://example.invalid/auth/v1/verify');
+ assert.equal(JSON.parse(calls.at(-1).opts.body).type,'recovery');
+ els.cancelar.onclick();
+});
+import {enlaceDeCorreo} from '../js/services/recuperacion.js';
+test('Solo admite recuperación del proyecto exacto sin reenviar destinos del correo',()=>{
+ const host='https://example.invalid',token='pkce_'+'a'.repeat(64),u=host+'/auth/v1/verify?type=recovery&token='+token;
+ assert.equal(enlaceDeCorreo(u+'&redirect_to=https://otro.invalid',host),token);
+ for(const link of [u.replace('recovery','signup'),u.replace('example','otro'),u+'#extra',u+'&token=otro',u.replace('https','http'),u.replace('verify','otro')])assert.equal(enlaceDeCorreo(link,host),null);
 });
