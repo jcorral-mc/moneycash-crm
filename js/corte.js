@@ -1,5 +1,6 @@
+import {montarFinanzas} from './views/finanzas-corte.view.js';
 import {legal} from './views/legal.view.js';
-import {areas,etiquetas,opciones,camposFicha} from './services/areas.service.js';
+import {areas,etiquetas,opciones,camposFicha} from './services/areas.service.js?v=15';
 import {fechaCorte} from './services/tablero.service.js?v=12';
 import {panelPrueba} from './views/panel.view.js?v=12';
 import {traducirCalendario} from './services/tablero.service.js?v=12';
@@ -25,13 +26,43 @@ let casos=null,seleccionar=null,vista=null,base={},nombres=new Map();
 $('#cerrar').onclick=()=>$('#detalle').close();
 let origen='Inicio',cobro=false,filtroFila=()=>null;
 function mostrar(id){
- for(const k of ['inicio','modulos','consulta','pagos','autorizaciones'])$('#'+k).hidden=k!==id;
+ for(const k of ['inicio','modulos','consulta','pagos','autorizaciones','finanzas'])$('#'+k).hidden=k!==id;
  $('#volver').onclick=()=>seccion(origen);$('#volver').hidden=!id||['inicio','modulos'].includes(id);
  $('#volver').textContent='‹ Volver a '+origen;
  if(['pagos','autorizaciones'].includes(id))$('#'+id).open=true;
  window.scrollTo(0,0);
 }
+let financiero=null,desgloseListo=null;
+const destinosFin={finanzas:'Resultados','fin-bancos':'Bancos','fin-cruce':'Cruce de gastos','fin-acreedores':'Acreedores','fin-ensayo':'Ensayar movimiento'};
+let destinoFin='Resultados';
+async function abrirFinanzas(destino){
+ destinoFin=destino;
+ const root=$('#finanzas'),actual=base,version=info,clave=token;
+ mostrar('finanzas');carga++;$('#estado').textContent='';
+ const vigente=()=>clave===token&&actual===base;
+ if(financiero){const seleccionarFin=await financiero;if(seleccionarFin&&vigente())seleccionarFin(destinoFin);return}
+ const estado=nodo('p','Verificando movimientos y saldos…');root.replaceChildren(estado);
+ financiero=(async()=>{
+  const partes=['LIBRO_BANCOS','MOVIMIENTOS','ACREEDORES'];
+  async function cargarParte(k){
+   if(actual[k])return;
+   const filas=await leerBloque(version,k,(b,i)=>{
+    if(!vigente())throw Error();
+    if(k==='LIBRO_BANCOS')estado.textContent='Leyendo libro bancario · '+Math.min(i,version.conteos[k])+' de '+version.conteos[k];
+    return consultar(b,i);
+   });
+   if(vigente())actual[k]=filas;
+  }
+  await Promise.all([...partes.map(cargarParte),Promise.resolve(desgloseListo).then(()=>cargarParte('DESGLOCE'))]);
+  if(vigente())return montarFinanzas(root,actual,version,nombres,destinoFin);
+ })().catch(()=>{
+  if(!vigente())return;
+  financiero=null;const b=nodo('button','Volver a intentar');b.onclick=()=>abrirFinanzas(destinoFin);
+  root.replaceChildren(nodo('p','No se pudo verificar la carga completa de Finanzas. Se ocultaron los totales.'),b);
+ });
+}
 function ruta(dest){
+ if(Object.hasOwn(destinosFin,dest)){abrirFinanzas(destinosFin[dest]);return}
  if(typeof dest==='number'){$('#cifras').children[dest].click();return}
  if(['pagos','autorizaciones'].includes(dest)){carga++;$('#estado').textContent='';mostrar(dest);return}
  if(dest==='tablas'){abrir('CARTERA');$('#tecnico').open=true;return}
@@ -54,6 +85,7 @@ function navegar(){
 $('#volver').onclick=()=>seccion(origen);
 $('#clientes').onclick=()=>ruta(0);$('#aplicar').onclick=()=>ruta('pagos');
 function salir(){
+ financiero=null;desgloseListo=null;$('#finanzas').replaceChildren();
  mostrar(null);$('#areas').hidden=true;$('#lista').replaceChildren();$('#filtro').replaceChildren();$('#opciones').replaceChildren();filtroFila=()=>null;
 
  $('#detalle').close();$('#ficha').replaceChildren();$('#titulo').textContent='';
@@ -113,7 +145,7 @@ entrada.onsubmit=async e=>{
  if(!nombres.size)$('#estado').textContent='Directorio no disponible. Se muestran códigos.';
  const vistaActual=vista;
  $('#mensual').textContent='Calculando indicadores del mes…';
- leerBloque(snapshot,'DESGLOCE',(b,i)=>{if(sesion!==token)throw Error();return consultar(b,i)}).then(rows=>{
+ desgloseListo=leerBloque(snapshot,'DESGLOCE',(b,i)=>{if(sesion!==token)throw Error();return consultar(b,i)}).then(rows=>{
  if(vista!==vistaActual)return;
  tmp.DESGLOCE=rows;casos.refrescar();vista.agregar(mesCorte(tmp,snapshot.fecha));$('#mensual').textContent='Indicadores del mes calendario hasta la fecha del corte.';
  }).catch(()=>{if(vista===vistaActual)$('#mensual').textContent='Indicadores mensuales pendientes de verificar.'});

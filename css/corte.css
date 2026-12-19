@@ -72,3 +72,24 @@ h2{font-size:19px;margin:24px 0 14px}
 .valoresCaso span{color:#516980;font-size:13px}
 .valoresCaso div:first-child{color:white;background:#123b61}.valoresCaso div:first-child span{color:#d9e7f4}
 #ficha h2{overflow-wrap:anywhere}
+#finanzas{max-width:960px;margin:0 auto}
+#finanzas h1{font-size:26px}
+#finanzas h3{font-size:17px;margin-top:24px}
+#finanzas>div:last-child{padding:clamp(12px,2vw,24px);background:#fff;border-radius:16px;border:1px solid #dce4ed}
+.tabsFin{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabsFin button{font-size:13px;padding:10px 12px;border:1px solid #cad9e6}
+.tabsFin button[aria-pressed=false]{color:#163b5c;background:#fff}
+.kpiFin{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:18px 0}
+.kpiFin>div{padding:16px;background:#eff4f9;border-radius:12px;font-size:14px}
+.kpiFin>div:last-child{background:#103859;color:white}
+.kpiFin strong{margin-top:5px;overflow-wrap:anywhere}
+.filaFin{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #e0e9f1;font-size:14px;overflow-wrap:anywhere}
+.filaFin b{font-variant-numeric:tabular-nums;flex-shrink:0}
+.filaFin span{display:block;color:#566d81;font-size:12px;margin-top:4px}
+#finanzas details{padding:13px;margin:8px 0;border:1px solid #dae4ef;border-radius:10px}
+#finanzas summary{font-weight:650;color:#15446c}
+#finanzas select,#finanzas input{font-size:16px;max-width:100%}
+#finanzas .barra label{min-width:0}
+.simFin{max-width:520px}
+.simFin [role=alert]{color:#953b30}
+#finanzas .filaFin+button{margin-top:16px}
