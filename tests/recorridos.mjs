@@ -34,3 +34,21 @@ test('Jurídico conserva la demanda y separa el saldo MC',()=>{
  assert.equal(p.nuevoSaldo,13000);assert.equal(p.cap,0);assert.equal(p.int,2000);
  assert.equal(caso.saldo_demanda,22000);assert.throws(()=>planAbono(caso,15001));
 });
+
+import {bandeja,abierta} from '../js/services/revision.service.js';
+test('Pausa permite primera revisión, bloquea la segunda y conserva rechazo',()=>{
+ const m=bandeja(),p=m.listar('Hugo').find(x=>x.doble);
+ m.modo('PAUSADA',0);m.resolver('Hugo',p.id,true);
+ assert.throws(()=>m.resolver('Hugo',p.id,true));
+ assert.throws(()=>m.resolver('Lorena',p.id,true));assert.throws(()=>m.modo('ABIERTA',0));
+ m.resolver('Lorena',p.id,false);
+ assert.equal(m.listar('Lorena').some(x=>x.id===p.id),false);
+ assert.throws(()=>m.resolver('Lorena',p.id,false));
+});
+test('Descuento fijo, reasignación y apertura automática por hora de Guadalajara',()=>{
+ const m=bandeja();assert.throws(()=>m.asignar('DESCUENTO','Paco'));
+ m.asignar('MULTA','Paco');assert(m.listar('Paco').some(x=>x.tipo==='MULTA'));
+ assert(!m.listar('Hugo').some(x=>x.tipo==='MULTA'));
+ assert.equal(abierta('AUTO',Date.parse('2027-01-02T05:59:59Z')),false);
+ assert.equal(abierta('AUTO',Date.parse('2027-01-02T06:00Z')),true);
+});

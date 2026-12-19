@@ -10,3 +10,11 @@ dialog{width:min(520px,96vw);max-height:88vh;border:0;border-radius:18px;padding
 @media(max-width:680px){#cifras{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#cifras button{padding:10px;font-size:13px}main{padding:16px 3%}#cifras strong{font-size:15px}#cifras span{font-size:12px}}
 button.alterno{background:#e9f0f7;color:#14426c;margin-top:10px}#estado,#ayuda{max-width:470px;line-height:1.5}#estado{color:#153f63;font-weight:600}#ayuda{margin:16px auto;background:white;padding:16px;border-radius:12px}#ayuda button{margin-top:12px}summary{cursor:pointer}
 #pagos:empty{display:none}#pagos{background:white;border:1px solid #ccd9e6;border-radius:15px;padding:16px;margin:16px 0}#pagos summary{font-size:17px;font-weight:750;color:#124772}#pagos button{margin:8px 6px 0 0;text-align:left}#pagos [role=alert]{color:#873415}#pagos input,#pagos select,#buscar{font-size:16px}#pagos select{max-width:100%}
+#autorizaciones{background:white;border:1px solid #ccd9e6;border-radius:15px;padding:16px;margin:16px 0}
+#autorizaciones summary{font-size:17px;font-weight:750;color:#124772}
+#autorizaciones button{margin:5px 5px 5px 0}
+#autorizaciones .roles{display:flex;flex-wrap:wrap;margin:12px 0}
+.roles button[aria-pressed=false]{color:#164875;background:#e9f0f7}
+.asignaciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+#autorizaciones select{font-size:16px}
+#autorizaciones [role=status]{color:#235b52;font-weight:650}

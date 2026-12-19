@@ -147,7 +147,7 @@ test('Americano conserva capital y exige tasa verificable',()=>{
  c.d.TASA=.3;assert.throws(()=>m.calcular(c));
 });
 test('Solo remanente de cuota y porcentaje registrado, calendario ambiguo bloqueado',()=>{
- const base=muestra();base.CALENDARIOS[0].datos.PAGADO=25;
+ const base=muestra();base.CALENDARIOS[0].datos.PAGADO=25;Object.assign(base.CARTERA[0].datos,{SALDO:175,'SALDO CAPITAL':140,'SALDO INTERES':35});
  const m=laboratorio(base,new Map()),c=m.buscar('sem')[0],p=m.calcular(c);
  assert.equal(p.bancoIngreso,75);assert.equal(p.desglose[0].capital,60);
  base.CALENDARIOS[1].datos.ID_CREDITO='I2';assert.throws(()=>m.calcular(c));
@@ -157,4 +157,45 @@ test('El mes excluye altas manuales, separa multas y no duplica recuperación',(
  base.DESGLOCE=['JURIDICO','MULTA','NORMAL'].map(TIPO=>({datos:{FECHA:46369,TIPO,PAGO:100,INTERES:20}}));
  const filas=mesCorte(base,'2026-12-17T19:00:00Z');
  assert.deepEqual(filas.map(r=>r[4].length),[0,1,1,1,0]);
+});
+test('Parcial regular, complemento y saldo calculado desde cuotas',()=>{
+ const b=muestra(),m=laboratorio(b,new Map()),c=m.buscar('sem')[0];
+ const h=m.enviar(c,2,35,'PARCIAL');m.resolver(h,true);
+ assert.equal(c.saldo,165);assert.equal(m.calcular(c).bancoIngreso,65);
+ m.resolver(m.enviar(c,2),true);assert.equal(c.saldo,100);assert.equal(m.calcular(c).cuota,2);
+});
+test('Mínimo repone el periodo al final y no amortiza capital',()=>{
+ const b=muestra();b.CALENDARIOS.forEach((x,i)=>Object.assign(x.datos,{FECHA:46000+i*7,MONTO_IMPUNTUAL:115}));
+ const m=laboratorio(b,new Map()),c=m.buscar('sem')[0];
+ const h=m.enviar(c,2,null,'MINIMO');m.resolver(h,true);
+ assert.equal(c.saldo,200);assert.equal(m.bancos.get(2).saldo,520);
+ m.resolver(m.enviar(c,2),true);assert.equal(m.calcular(c).fecha,46014);
+});
+test('Americano acumula interés sin tocar capital',()=>{
+ const b=muestra();Object.assign(b.CARTERA[0].datos,{FRECUENCIA:'AMERICANO',SALDO:1200,'SALDO CAPITAL':1000,TASA:.1});
+ for(const x of b.CALENDARIOS)Object.assign(x.datos,{CAPITAL:0,INTERES:100});
+ const m=laboratorio(b,new Map()),c=m.buscar('americano')[0];
+ m.resolver(m.enviar(c,2,40,'PARCIAL'),true);assert.equal(m.calcular(c).bancoIngreso,60);
+ m.resolver(m.enviar(c,2),true);assert.equal(c.saldo,1100);assert.equal(c.d['SALDO CAPITAL'],1000);
+});
+test('Americano final forzoso, sin duplicar parciales ni conciliar saldos discordantes',()=>{
+ const b=muestra();b.CALENDARIOS.pop();Object.assign(b.CARTERA[0].datos,{FRECUENCIA:'AMERICANO',SALDO:1100,'SALDO CAPITAL':1000,TASA:.1});
+ Object.assign(b.CALENDARIOS[0].datos,{CAPITAL:1000,INTERES:100});
+ const m=laboratorio(b,new Map()),c=m.buscar('americano')[0];
+ assert.throws(()=>m.calcular(c,30,'PARCIAL'));
+ b.CALENDARIOS[0].datos.PAGADO=30;assert.throws(()=>m.calcular(c));
+ b.CALENDARIOS[0].datos.PAGADO=0;c.saldo=1110;assert.throws(()=>m.calcular(c));
+ c.saldo=1100;const h=m.enviar(c,2);m.resolver(h,true);
+ assert.equal(h.plan.bancoIngreso,1100);assert.equal(c.saldo,0);assert.equal(h.plan.desglose[0].capital,1000);
+});
+import {traducirCalendario} from '../js/services/tablero.service.js';
+test('Códigos de estados solo para la versión identificada, sin tocar el origen',()=>{
+ const filas=[{datos:{ESTATUS:'T100423'}},{datos:{ESTATUS:'T100424'}},{datos:{ESTATUS:'T100500'}},{datos:{ESTATUS:'T100688'}}],fecha='2026-12-17T20:22:47.076Z';
+ assert.equal(traducirCalendario(filas,{corte:3,fecha}),filas);
+ assert.deepEqual(traducirCalendario(filas,{corte:2,fecha}).map(f=>f.datos.ESTATUS),['PAGADO (MÍNIMO)','PENDIENTE (EXT MÍNIMO)','PAGADO (CAPITALIZADO)','T100688']);
+ assert.equal(filas[0].datos.ESTATUS,'T100423');
+});
+test('Un parcial sin reflejar en el saldo se identifica para revisión',()=>{
+ const b=muestra();b.CALENDARIOS[0].datos.PAGADO=25;
+ const m=laboratorio(b,new Map());assert.throws(()=>m.calcular(m.buscar('sem')[0]),/difieren/);
 });

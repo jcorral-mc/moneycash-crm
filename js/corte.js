@@ -1,8 +1,10 @@
-import {montar} from './views/ensayo.view.js?v=11';
+import {panelPrueba} from './views/panel.view.js?v=12';
+import {traducirCalendario} from './services/tablero.service.js?v=12';
+import {montar} from './views/ensayo.view.js?v=12';
 import {normal} from './services/ensayo.service.js';
 import {mesCorte} from './services/mes.service.js';
 import {recuperacion} from './services/recuperacion.js?v=9';
-import {tablero} from './views/tablero.view.js?v=11';
+import {tablero} from './views/tablero.view.js?v=12';
 import {formato,pesos,diferencia,leerBloque} from './services/corte.service.js';
 import {planAbono} from './services/juridico.service.js';
 const host='https://proyecto-piloto.supabase.co', apikey='PUBLICABLE_PILOTO';
@@ -20,7 +22,7 @@ let vista=null,base={},nombres=new Map();
 $('#cerrar').onclick=()=>$('#detalle').close();
 function salir(){
  $('#detalle').close();$('#ficha').replaceChildren();$('#titulo').textContent='';
- vista=null;base={};nombres.clear();$('#pagos').replaceChildren();$('#pagos').open=false;$('#mensual').textContent='';
+ vista=null;base={};$('#autorizaciones').replaceChildren();$('#autorizaciones').open=false;nombres.clear();$('#pagos').replaceChildren();$('#pagos').open=false;$('#mensual').textContent='';
  const old=token;token='';carga++;clearTimeout(reloj);datos=[];info=null;entrada.reset();
  for(const s of ['#cifras','table','#resultado','#caso','#cuenta','#fecha','#hoja','#estado','#aviso'])$(s).replaceChildren();
  $('#buscar').value='';$('#monto').value='';$('#monto').oninput=null;
@@ -69,7 +71,8 @@ entrada.onsubmit=async e=>{
  const dir=await directorio;
  if(seq!==carga)return;
  nombres=new Map(dir?.corte===snapshot.corte?dir.lista:[]);
- base=tmp;vista=tablero(base,info,ver,abrir,nombres);montar($('#pagos'),base,nombres);$('#cifras button').click();
+ tmp.CALENDARIOS=traducirCalendario(tmp.CALENDARIOS,snapshot);
+ panelPrueba($('#autorizaciones'));base=tmp;vista=tablero(base,info,ver,abrir,nombres);montar($('#pagos'),base,nombres);$('#cifras button').click();
  if(!nombres.size)$('#estado').textContent='Directorio no disponible. Se muestran códigos.';
  const vistaActual=vista;
  $('#mensual').textContent='Calculando indicadores del mes…';

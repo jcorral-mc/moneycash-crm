@@ -1,4 +1,4 @@
-import {laboratorio} from '../services/ensayo.service.js';
+import {laboratorio} from '../services/ensayo.service.js?v=12';
 import {formato,pesos} from '../services/corte.service.js';
 function n(tag,t=''){const a=document.createElement(tag);a.textContent=t;return a}
 function boton(t,f){const b=n('button',t);b.type='button';b.onclick=f;return b}
@@ -13,17 +13,31 @@ export function montar(root,base,nombres){
   const banco=n('select'),importe=n('input'),previa=n('p');
   banco.setAttribute('aria-label','Cuenta de prueba');banco.add(new Option('Selecciona una cuenta',''));
   for(const [id,b] of lab.bancos)banco.add(new Option(b.codigo+' · '+pesos(b.saldo),id));
-  const calcular=()=>{
-   const p=lab.calcular(c,importe.value);
-   previa.textContent=(c.legal?p.detalle:'Cuota '+p.cuota+' · '+formato('FECHA',p.fecha)+' · '+(c.tipo==='AMERICANO'?'Interés americano':'Pago puntual'))+' · Recibir '+pesos(p.bancoIngreso)+' · Saldo previsto '+pesos(p.saldo);
+  const modo=n('select');modo.setAttribute('aria-label','Tipo de pago');
+  const am=c.tipo==='AMERICANO';
+  modo.add(new Option(am?'Interés del periodo':'Pago puntual','NORMAL'));
+  modo.add(new Option(am?'Parcial de interés':'Pago parcial','PARCIAL'));
+  if(!am)modo.add(new Option('Mínimo · recorrer cuota','MINIMO'));
+  if(!c.legal)ficha.append(modo);
+  importe.type='number';importe.min='1';importe.max=c.saldo;importe.placeholder=c.legal?'Abono jurídico en pesos':'Importe parcial en pesos';
+  importe.setAttribute('aria-label',importe.placeholder);
+  const actualizar=()=>{
+   importe.hidden=!c.legal&&modo.value!=='PARCIAL';previa.textContent='';error.textContent='';
+   if(!importe.hidden&&!importe.value)return;
+   seguro(()=>{
+    const p=lab.calcular(c,importe.value,modo.value);
+    previa.textContent=(c.legal?p.detalle:'Cuota '+p.cuota+' · '+formato('FECHA',p.fecha))+' · Recibir '+pesos(p.bancoIngreso)+' · Saldo previsto '+pesos(p.saldo);
+    if(p.modo==='FINAL'){
+     modo.options[0].textContent='Pago final americano';modo.options[1].disabled=true;
+     previa.textContent+=' · Capital '+pesos(p.desglose[0].capital)+' · Interés '+pesos(p.desglose[0].interes);
+    }
+    if(p.extra)previa.textContent+=' · Nueva cuota '+p.extra.datos.N_PAGO+' para '+formato('FECHA',p.extra.datos.FECHA);
+    if(p.ajuste)previa.textContent+=' · Diferencia al recalcular desde calendario '+pesos(p.ajuste)+'. Revisa la ficha.';
+   });
   };
-  if(c.legal){
-   importe.type='number';importe.min='1';importe.max=c.saldo;importe.placeholder='Abono jurídico en pesos';
-   importe.setAttribute('aria-label',importe.placeholder);
-   importe.oninput=()=>{previa.textContent='';seguro(calcular)};ficha.append(importe);
-  }else calcular();
-  ficha.append(previa,banco,boton('Enviar a conciliación de prueba',()=>seguro(()=>{
-   lab.enviar(c,+banco.value,importe.value);busca.value='';buscar();pintar();
+  modo.onchange=()=>{importe.value='';actualizar()};importe.oninput=actualizar;actualizar();
+  ficha.append(importe,previa,banco,boton('Enviar a conciliación de prueba',()=>seguro(()=>{
+   lab.enviar(c,+banco.value,importe.value,modo.value);busca.value='';buscar();pintar();
   })));
  }
  function buscar(){
@@ -40,7 +54,7 @@ export function montar(root,base,nombres){
    el.append(n('b',h.estado+' · '+h.c.etiqueta),n('span',lab.bancos.get(h.banco).codigo+' · '+pesos(p.bancoIngreso)));
    if(h.estado==='Pendiente')for(const ok of [true,false])el.append(boton(ok?'Conciliar':'Rechazar',()=>seguro(()=>{lab.resolver(h,ok);buscar();pintar()})));
    if(h.estado==='Conciliado'){
-    el.append(n('span','Banco '+pesos(h.bancoAntes)+' → '+pesos(h.bancoDespues)),n('span','Saldo '+pesos(h.antes)+' → '+pesos(p.saldo)),n('span',h.c.legal?p.detalle:'Cuota '+p.cuota+' pagada'));
+    el.append(n('span','Banco '+pesos(h.bancoAntes)+' → '+pesos(h.bancoDespues)),n('span','Saldo '+pesos(h.antes)+' → '+pesos(p.saldo)),n('span',h.c.legal?p.detalle:'Cuota '+p.cuota+(p.modo==='PARCIAL'?' con abono parcial':p.extra?' recorrida a '+p.extra.datos.N_PAGO:' pagada')));
     for(const d of p.desglose)el.append(n('span',h.c.legal?'Recuperación '+pesos(d.pago):'Capital '+pesos(d.capital)+' · Interés '+pesos(d.interes)));
    }
    cola.append(el);
@@ -58,6 +72,6 @@ export function montar(root,base,nombres){
   el.append(n('b',c.etiqueta),n('span',motivo));revision.append(el);
  }
  busca.oninput=buscar;
- root.replaceChildren(n('summary','Aplicar pago y conciliar · Ensayo'),n('p','Prueba una cuota puntual sin multa, interés americano o abono jurídico. El corte original se conserva. Al cerrar sesión se borran los ensayos.'),busca,lista,ficha,error,cola,revision);
+ root.replaceChildren(n('summary','Aplicar pago y conciliar · Ensayo'),n('p','Ensayos sin multa. Prueba una cuota, un parcial, el mínimo, interés americano o un abono jurídico. El corte original se conserva. Al cerrar sesión se borran los ensayos.'),busca,lista,ficha,error,cola,revision);
  pintar();
 }

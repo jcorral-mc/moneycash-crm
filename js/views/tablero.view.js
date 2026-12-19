@@ -1,5 +1,5 @@
 import {pesos,formato} from '../services/corte.service.js';
-import {modelo,analizar,sumar,cent} from '../services/tablero.service.js';
+import {modelo,analizar,sumar,cent} from '../services/tablero.service.js?v=12';
 const n=(tag,t='')=>{const a=document.createElement(tag);a.textContent=t;return a};
 const boton=(t,fn)=>{const b=n('button',t);b.onclick=fn;return b};
 const $=s=>document.querySelector(s);
