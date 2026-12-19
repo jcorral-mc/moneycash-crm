@@ -18,3 +18,49 @@ button.alterno{background:#e9f0f7;color:#14426c;margin-top:10px}#estado,#ayuda{m
 .asignaciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
 #autorizaciones select{font-size:16px}
 #autorizaciones [role=status]{color:#235b52;font-weight:650}
+[hidden]{display:none!important}
+body{background:#f4f6fa;color:#102c49}
+header{background:#0c2846;gap:8px;padding:15px max(4%,calc((100% - 1110px)/2))}
+header em{display:inline-block;font-style:normal;font-size:11px;letter-spacing:1px;color:#c5d5e7;margin-left:7px}
+header button{background:#ffffff14;font-size:13px;padding:8px 11px}
+main{padding:0 4% 42px}
+#entrada,#clave{box-shadow:0 10px 40px #0a26450a;margin-top:8vh;border-radius:20px;padding:clamp(20px,5vw,36px)}
+form h1{margin:10px 0}form input{font-size:16px}form p:last-child{font-size:13px}
+#areas{display:flex;align-items:center;gap:6px;border-bottom:1px solid #d5deea;margin:0 0 16px}
+#areas button{border-radius:0;background:transparent;color:#526981;padding:16px 18px;border-bottom:3px solid transparent}
+#areas button[aria-pressed=true]{color:#123f70;border-color:#b6893e}
+#franja{display:flex;align-items:center;gap:10px;color:#546c83;font-size:13px;margin-bottom:16px}
+#franja small{background:#f9ebcb;border-radius:5px;padding:3px 7px;font-size:10px}
+.portada{background:linear-gradient(108deg,#102d50,#154b76);color:white;border-radius:18px;padding:clamp(20px,3vw,34px);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.portada h1{margin:0;font-size:clamp(24px,3vw,30px);letter-spacing:-.6px}
+.portada p{color:#d8e7f5;margin:9px 0 0;font-size:14px}
+.atajos{display:flex;gap:10px}.atajos button{background:white;color:#113656}
+#aplicar{background:#efcb86;color:#122e49}
+h2{font-size:19px;margin:24px 0 14px}
+#cifras button{gap:8px;box-shadow:0 3px 10px #0e2c4805;border-color:#dce4ed}
+#cifras span{color:#516980}#cifras strong{letter-spacing:-.5px}
+#cifras button:hover,#opciones button:hover{border-color:#b9944b}
+#opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+#opciones button{background:white;color:#143554;border:1px solid #dce4ed;text-align:left;display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-radius:14px}
+#opciones span{font-size:22px;color:#a07c38}
+#volver{background:transparent;color:#1a507e;padding:6px 0}
+#consulta h1,#modulos h1{font-size:25px;margin:12px 0 4px}
+#aviso{background:#e7eef6;color:#345372;font-size:14px}
+#cuenta,#mensual{font-size:13px}
+#lista:not(:empty){background:white;border:1px solid #dce4ed;border-radius:14px;overflow:hidden}
+.registro{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:16px;border-bottom:1px solid #e6edf3;font-size:14px;font-variant-numeric:tabular-nums}
+.registro:last-child{border:0}.registro div{overflow-wrap:anywhere}.registro span{display:block;color:#536b83;font-size:12px;margin-top:4px}
+.registro button{font-size:13px;padding:8px 12px;color:#114671;background:#e8f1fa}
+#tecnico{margin:20px 0;color:#345472}#tecnico summary{font-weight:650}
+#tecnico .barra{align-items:end}
+@media(max-width:680px){
+ main{padding:0 12px 30px}
+ header{padding:12px;gap:5px}header span{font-size:16px}header em{display:none}header button{font-size:12px;padding:8px}
+ #areas{gap:0;justify-content:space-between}#areas button{font-size:clamp(11px,3.2vw,14px);padding:14px 2px}
+ .portada{padding:18px;gap:16px}.atajos{width:100%}.atajos button{flex:1;font-size:14px;padding:12px 6px}
+ #cifras{gap:9px}#cifras button{padding:13px}#cifras strong{font-size:clamp(14px,4vw,19px)}
+ .registro{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px;font-size:13px}
+ .registro div{grid-row:1/3}.registro>b,.registro button{grid-column:2;justify-self:end}
+ .barra label{margin-top:0}#franja{font-size:12px}input,select{font-size:16px}
+}
+@media(min-width:681px){.registro:has(>button+button){grid-template-columns:minmax(0,1fr) auto auto auto}}

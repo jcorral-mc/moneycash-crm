@@ -1,16 +1,16 @@
 <!DOCTYPE html><html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src https://proyecto-piloto.supabase.co;form-action 'none';object-src 'none';base-uri 'none'">
-<meta name="referrer" content="no-referrer"><title>Money Cash · Cartera privada</title>
-<link rel="stylesheet" href="css/corte.css?v=12"></head>
-<body><header><span>MONEY<b>CASH</b></span><button id="cambiar" hidden>Cambiar contraseña</button><button id="salir" hidden>Cerrar sesión</button></header>
+<meta name="referrer" content="no-referrer"><title>Money Cash · CRM 2027</title>
+<link rel="stylesheet" href="css/corte.css?v=13"></head>
+<body><header><span>MONEY<b>CASH</b> <em>CRM 2027</em></span><button id="cambiar" hidden>Mi contraseña</button><button id="salir" hidden>Salir</button></header>
 <main>
 <form id="entrada" method="post">
-<small>CORTE DE SHEETS · SOLO LECTURA</small><h1>Cartera de Money Cash</h1>
-<p>Consulta la copia de tu cartera en Supabase. La búsqueda por nombre está restringida a la cuenta autorizada. Usa tu cuenta autorizada del piloto.</p>
+<small>MONEY CASH · AMBIENTE DE PRUEBAS</small><h1>Iniciar sesión</h1>
+<p>Consulta tu cartera y prueba operaciones con una copia de los datos.</p>
 <label>Correo del piloto<input type="email" autocomplete="username" required></label>
 <label>Contraseña del piloto<input type="password" autocomplete="current-password" required></label>
-<button>Entrar al Dashboard</button><button id="recuperar" type="button" class="alterno">Olvidé mi contraseña</button><p>No uses el token de WhatsApp ni la contraseña de Google. La sesión se conserva solo en esta pestaña.</p></form>
+<button>Entrar al CRM</button><button id="recuperar" type="button" class="alterno">Olvidé mi contraseña</button><p>Usa la contraseña del piloto. La sesión dura hasta 15 minutos.</p></form>
 <form id="clave" method="post" hidden>
 <small>MONEY CASH · PILOTO</small><h1>Crear nueva contraseña</h1>
 <label>Nueva contraseña<input type="password" minlength="12" required autocomplete="new-password"></label>
@@ -21,10 +21,21 @@
 <details id="ayuda" hidden><summary>Recuperar aquí sin abrir Vercel</summary>
 <p>En el correo más reciente, mantén presionado <b>Reset Password</b> y elige <b>Copiar enlace</b> sin abrirlo. Vuelve a esta pestaña y pégalo aquí. Solo se verifica con Supabase. No lo compartas por chat.</p>
 <label>Enlace de recuperación<input type="password" autocomplete="off" id="retorno"></label><button id="continuar" type="button">Continuar recuperación</button></details>
-<section id="panel" hidden><small id="fecha"></small><h1>Dashboard del corte</h1><p>Busca por nombre o código y confirma el tipo de crédito. Los cambios posteriores al corte no aparecen aquí. Ningún ensayo genera un pago, un movimiento bancario o un aviso.</p>
-<details id="pagos"></details><details id="autorizaciones"></details><div id="cifras"></div><p id="mensual"></p>
-<div class="barra"><label>Sección<select id="hoja"></select></label><label>Buscar en la sección<input id="buscar" autocomplete="off" placeholder="Nombre, código o importe"></label></div>
-<h2 id="titulo"></h2><button id="todas">Ver sección completa</button><div id="aviso"></div><p id="cuenta"></p><div id="visor"><table></table></div>
+<section id="panel" hidden>
+<nav id="areas" aria-label="Áreas del CRM" hidden></nav>
+<div id="franja"><small>PRUEBAS</small><span id="fecha"></span></div>
+<section id="inicio" hidden>
+<div class="portada"><div><h1>Resumen de cartera</h1><p>Consulta clientes o ensaya un pago sin modificar la operación.</p></div>
+<div class="atajos"><button id="clientes">Ver clientes</button><button id="aplicar">Aplicar pago</button></div></div>
+<h2>Indicadores</h2><div id="cifras"></div><p id="mensual"></p></section>
+<section id="modulos" hidden><h1 id="area"></h1><div id="opciones"></div></section>
+<button id="volver" hidden>‹ Volver</button>
+<details id="pagos" hidden></details><details id="autorizaciones" hidden></details>
+<section id="consulta" hidden>
+<h1 id="titulo"></h1>
+<div class="barra"><label>Buscar<input type="search" id="buscar" autocomplete="off" placeholder="Nombre, código o importe"></label><label id="etFiltro" hidden><span id="tipoFiltro"></span><select id="filtro"></select></label></div>
+<div id="aviso"></div><p id="cuenta"></p><div id="lista"></div>
+<details id="tecnico"><summary>Ver tabla y otras secciones</summary><div class="barra"><label>Sección<select id="hoja"></select></label><button id="todas">Ver sección completa</button></div><div id="visor"><table></table></div></details>
 <div class="barra"><button id="prev">Anterior</button><button id="next">Siguiente</button></div>
 <article id="ensayo" hidden><h2>Ensayar recuperación</h2><p id="caso"></p><label>Abono en pesos<input id="monto" type="number" min="1" step="1"></label><p id="resultado" aria-live="polite"></p></article>
-<dialog id="detalle"><button id="cerrar">Cerrar ficha</button><div id="ficha"></div></dialog></section></main><script type="module" src="js/corte.js?v=12"></script></body></html>
+</section><dialog id="detalle"><button id="cerrar">Cerrar ficha</button><div id="ficha"></div></dialog></section></main><script type="module" src="js/corte.js?v=13"></script></body></html>
