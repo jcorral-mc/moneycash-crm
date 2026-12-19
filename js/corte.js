@@ -1,8 +1,9 @@
+import {legal} from './views/legal.view.js';
 import {areas,etiquetas,opciones,camposFicha} from './services/areas.service.js';
 import {fechaCorte} from './services/tablero.service.js?v=12';
 import {panelPrueba} from './views/panel.view.js?v=12';
 import {traducirCalendario} from './services/tablero.service.js?v=12';
-import {montar} from './views/ensayo.view.js?v=12';
+import {montar} from './views/ensayo.view.js?v=14';
 import {normal} from './services/ensayo.service.js';
 import {mesCorte} from './services/mes.service.js';
 import {recuperacion} from './services/recuperacion.js?v=9';
@@ -20,12 +21,12 @@ async function post(path,body,bearer=''){
  if(!res.ok)throw Error('Acceso no disponible');
  return res.status===204?null:res.json();
 }
-let vista=null,base={},nombres=new Map();
+let casos=null,seleccionar=null,vista=null,base={},nombres=new Map();
 $('#cerrar').onclick=()=>$('#detalle').close();
 let origen='Inicio',cobro=false,filtroFila=()=>null;
 function mostrar(id){
  for(const k of ['inicio','modulos','consulta','pagos','autorizaciones'])$('#'+k).hidden=k!==id;
- $('#volver').hidden=!id||['inicio','modulos'].includes(id);
+ $('#volver').onclick=()=>seccion(origen);$('#volver').hidden=!id||['inicio','modulos'].includes(id);
  $('#volver').textContent='‹ Volver a '+origen;
  if(['pagos','autorizaciones'].includes(id))$('#'+id).open=true;
  window.scrollTo(0,0);
@@ -56,7 +57,7 @@ function salir(){
  mostrar(null);$('#areas').hidden=true;$('#lista').replaceChildren();$('#filtro').replaceChildren();$('#opciones').replaceChildren();filtroFila=()=>null;
 
  $('#detalle').close();$('#ficha').replaceChildren();$('#titulo').textContent='';
- vista=null;base={};$('#autorizaciones').replaceChildren();$('#autorizaciones').open=false;nombres.clear();$('#pagos').replaceChildren();$('#pagos').open=false;$('#mensual').textContent='';
+ casos=null;seleccionar=null;$('#gruposLegal').replaceChildren();vista=null;base={};$('#autorizaciones').replaceChildren();$('#autorizaciones').open=false;nombres.clear();$('#pagos').replaceChildren();$('#pagos').open=false;$('#mensual').textContent='';
  const old=token;token='';carga++;clearTimeout(reloj);datos=[];info=null;entrada.reset();
  for(const s of ['#cifras','table','#resultado','#caso','#cuenta','#fecha','#hoja','#estado','#aviso'])$(s).replaceChildren();
  $('#buscar').value='';$('#monto').value='';$('#monto').oninput=null;
@@ -106,13 +107,15 @@ entrada.onsubmit=async e=>{
  if(seq!==carga)return;
  nombres=new Map(dir?.corte===snapshot.corte?dir.lista:[]);
  tmp.CALENDARIOS=traducirCalendario(tmp.CALENDARIOS,snapshot);
- panelPrueba($('#autorizaciones'));base=tmp;vista=tablero(base,info,ver,abrir,nombres);montar($('#pagos'),base,nombres);navegar();
+ panelPrueba($('#autorizaciones'));base=tmp;vista=tablero(base,info,ver,abrir,nombres);montar($('#pagos'),base,nombres,fn=>seleccionar=fn);
+ casos=legal(base,info,nombres,f=>{ruta('pagos');seleccionar(f.fila,f.datos.CLIENTE,true)},ver);
+ casos.barra($('#gruposLegal'));navegar();
  if(!nombres.size)$('#estado').textContent='Directorio no disponible. Se muestran códigos.';
  const vistaActual=vista;
  $('#mensual').textContent='Calculando indicadores del mes…';
  leerBloque(snapshot,'DESGLOCE',(b,i)=>{if(sesion!==token)throw Error();return consultar(b,i)}).then(rows=>{
  if(vista!==vistaActual)return;
- tmp.DESGLOCE=rows;vista.agregar(mesCorte(tmp,snapshot.fecha));$('#mensual').textContent='Indicadores del mes calendario hasta la fecha del corte.';
+ tmp.DESGLOCE=rows;casos.refrescar();vista.agregar(mesCorte(tmp,snapshot.fecha));$('#mensual').textContent='Indicadores del mes calendario hasta la fecha del corte.';
  }).catch(()=>{if(vista===vistaActual)$('#mensual').textContent='Indicadores mensuales pendientes de verificar.'});
  }catch{if(seq!==carga)return;$('#cifras').replaceChildren();hoja.value='CARTERA';await cargar();$('#tecnico').open=true;$('#volver').hidden=true;$('#estado').textContent='Resumen incompleto. Consulta cada sección por separado.'}
  finally{hoja.disabled=false}
@@ -129,6 +132,7 @@ function ensayo(f){
  box.scrollIntoView({block:'center'});input.focus();
 }
 function preparar(k,rows,esCobro=false){
+ $('#gruposLegal').hidden=true;
  cobro=esCobro;
  const f=opciones(rows,k,fechaCorte(info.fecha),cobro);filtroFila=f.valor;
  $('#etFiltro').hidden=!f.items.length;$('#tipoFiltro').textContent=cobro?'Días desde el vencimiento':k==='CARTERA'?'Frecuencia':'Estado';
@@ -139,13 +143,17 @@ function ver(k,rows,nombre){
  mostrar('consulta');preparar(k,rows,k==='CALENDARIOS');
  carga++;hoja.value=k;datos=rows;pagina=0;$('#buscar').value='';$('#estado').textContent='';$('#ensayo').hidden=true;
  $('#titulo').textContent=nombre;
+ if(nombre==='Jurídico'&&casos){$('#gruposLegal').hidden=false;casos.barra($('#gruposLegal'))}
+ if(nombre==='Abonos jurídicos por revisar'){$('#volver').textContent='‹ Volver a Jurídico';$('#volver').onclick=()=>ruta(4)}
  $('#aviso').textContent=({
  CARTERA:'Abre la ficha para contrastar el saldo, el capital y los intereses con el calendario.',
  CALENDARIOS:'Cuotas con estatus pendiente y fecha anterior al corte. Esta lista no descuenta días de gracia ni determina multas.',
  BANCOS:'Selecciona Movimientos para consultar el libro de cada cuenta.',
  PAGOS_PENDIENTES:'Solo pagos pendientes. La aprobación está deshabilitada.',
  CARTERA_JURIDICO:'Los casos terminados con saldo requieren revisión.'
- })[k]||'Detalle del indicador seleccionado.';pintar();$('#visor').scrollTop=0;
+ })[k]||'Detalle del indicador seleccionado.';
+ if(nombre==='Abonos jurídicos por revisar')$('#aviso').textContent='Pagos del desglose que no se pudieron vincular al historial. No se modificó el saldo ni se reasignaron movimientos.';
+ pintar();$('#visor').scrollTop=0;
 }
 function abrir(k,filtro){
  hoja.value=k;cargar(filtro);
@@ -169,16 +177,18 @@ function pintar(){
    const item=nodo('div','');item.className='registro';
    const desc=nodo('div','');desc.append(nodo('b',etiqueta));
    const meta=[d[tipo],(d.FECHA||d.FECHA_PROMESA||d.SURTIMIENTO)&&formato('FECHA',d.FECHA||d.FECHA_PROMESA||d.SURTIMIENTO),kActual==='CALENDARIOS'?'Cuota '+d.N_PAGO:'',cobro?(fechaCorte(info.fecha)-Math.floor(d.FECHA))+' días':'',cobro?'Pendiente sin multa':leyenda].filter(Boolean);
+   if(jur&&d.PROX_DILIGENCIA)meta.push('Diligencia '+formato('FECHA',d.PROX_DILIGENCIA));
+   if(f.motivo)meta.push(f.motivo,'Fila '+f.fila);
    desc.append(nodo('span',meta.join(' · ')));item.append(desc);
    const monto=cobro?d.MONTO_PUNTUAL-(d.PAGADO||0):leyenda==='Capital vigente'&&d.FRECUENCIA==='AMERICANO'?(d['SALDO CAPITAL']??d.CAPITAL):d[importe];
    if(importe)item.append(nodo('b',Number.isFinite(monto)?pesos(monto):'—'));
    if((car||jur)&&vista&&d[importe]>0&&id&&d.ESTATUS!=='TERMINADO'&&['Clientes activos','Clientes','Jurídico'].includes($('#titulo').textContent)){
     const pagar=nodo('button',jur?'Abonar':'Pagar');pagar.onclick=()=>{
-     ruta('pagos');const input=$('#pagos input');input.value=id;input.dispatchEvent(new Event('input'));input.focus();
+     ruta('pagos');seleccionar(f.fila,id,jur);
     };item.append(pagar)
    }
    if(accion){const btn=nodo('button',kActual==='BANCOS'?'Movimientos':'Ficha');btn.onclick=()=>vista.ficha(f,kActual);item.append(btn)}
-   if(jur&&$('#titulo').textContent!=='Jurídico'&&d.SALDO_MC>0&&d.ESTATUS!=='TERMINADO'){const btn=nodo('button','Probar abono');btn.onclick=()=>ensayo(f);item.append(btn)}
+   if(jur&&casos){const btn=nodo('button','Ver caso');btn.onclick=()=>casos.ficha(f);item.append(btn)}
    tarjetas.append(item);
   }
   const tr=body.insertRow();tr.insertCell().textContent=f.fila;

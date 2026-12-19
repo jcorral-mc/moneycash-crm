@@ -2,7 +2,7 @@ import {laboratorio} from '../services/ensayo.service.js?v=12';
 import {formato,pesos} from '../services/corte.service.js';
 function n(tag,t=''){const a=document.createElement(tag);a.textContent=t;return a}
 function boton(t,f){const b=n('button',t);b.type='button';b.onclick=f;return b}
-export function montar(root,base,nombres){
+export function montar(root,base,nombres,vincular=()=>{}){
  const lab=laboratorio(base,nombres),busca=n('input'),lista=n('div'),ficha=n('div'),cola=n('div'),error=n('p');
  busca.placeholder='Buscar por nombre, código o tipo';busca.autocomplete='off';
  busca.setAttribute('aria-label','Buscar cliente para aplicar pago');error.setAttribute('role','alert');
@@ -59,7 +59,7 @@ export function montar(root,base,nombres){
    }
    cola.append(el);
   }
-  if(lab.historial.length)cola.append(boton('Borrar ensayos de esta sesión',()=>montar(root,base,nombres)));
+  if(lab.historial.length)cola.append(boton('Borrar ensayos de esta sesión',()=>montar(root,base,nombres,vincular)));
  }
  const revision=n('details'),pendientes=[];
  for(const c of lab.buscar('')){
@@ -71,6 +71,12 @@ export function montar(root,base,nombres){
   const el=n('div');el.className='cuota';
   el.append(n('b',c.etiqueta),n('span',motivo));revision.append(el);
  }
+ vincular((fila,id,legal)=>{
+  busca.value=id;buscar();
+  const c=lab.buscar(id).find(x=>x.id===id&&x.legal===legal&&x.fila===fila);
+  if(!c){lista.replaceChildren();error.textContent='Sin saldo disponible para este registro en la sesión.';return}
+  seguro(()=>elegir(c));if(legal)ficha.querySelector('input')?.focus();
+ });
  busca.oninput=buscar;
  root.replaceChildren(n('summary','Aplicar pago y conciliar · Ensayo'),n('p','Ensayos sin multa. Prueba una cuota, un parcial, el mínimo, interés americano o un abono jurídico. El corte original se conserva. Al cerrar sesión se borran los ensayos.'),busca,lista,ficha,error,cola,revision);
  pintar();
