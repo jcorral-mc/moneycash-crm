@@ -1,8 +1,10 @@
+import {gestion} from './services/gestion.service.js';
+import {verGestion} from './views/gestion.view.js';
 import {montarFinanzas} from './views/finanzas-corte.view.js';
 import {legal} from './views/legal.view.js';
-import {areas,etiquetas,opciones,camposFicha} from './services/areas.service.js?v=15';
+import {areas,etiquetas,opciones,camposFicha} from './services/areas.service.js?v=16';
 import {fechaCorte} from './services/tablero.service.js?v=12';
-import {panelPrueba} from './views/panel.view.js?v=12';
+import {panelPrueba} from './views/panel.view.js?v=16';
 import {traducirCalendario} from './services/tablero.service.js?v=12';
 import {montar} from './views/ensayo.view.js?v=14';
 import {normal} from './services/ensayo.service.js';
@@ -26,7 +28,7 @@ let casos=null,seleccionar=null,vista=null,base={},nombres=new Map();
 $('#cerrar').onclick=()=>$('#detalle').close();
 let origen='Inicio',cobro=false,filtroFila=()=>null;
 function mostrar(id){
- for(const k of ['inicio','modulos','consulta','pagos','autorizaciones','finanzas'])$('#'+k).hidden=k!==id;
+ for(const k of ['inicio','modulos','consulta','pagos','autorizaciones','finanzas','gestion'])$('#'+k).hidden=k!==id;
  $('#volver').onclick=()=>seccion(origen);$('#volver').hidden=!id||['inicio','modulos'].includes(id);
  $('#volver').textContent='‹ Volver a '+origen;
  if(['pagos','autorizaciones'].includes(id))$('#'+id).open=true;
@@ -61,7 +63,14 @@ async function abrirFinanzas(destino){
   root.replaceChildren(nodo('p','No se pudo verificar la carga completa de Finanzas. Se ocultaron los totales.'),b);
  });
 }
-function ruta(dest){
+let grupo=null;
+function ruta(dest,rol='Hugo'){
+ if(String(dest).startsWith('g-')){
+  carga++;$('#estado').textContent='';mostrar('gestion');
+  verGestion($('#gestion'),grupo,base,nombres,dest,ruta);return
+ }
+ if(dest==='autorizaciones')panelPrueba($('#autorizaciones'),grupo.panel,rol,()=>{seccion('Gestión');ruta('g-tuberia')});
+
  if(Object.hasOwn(destinosFin,dest)){abrirFinanzas(destinosFin[dest]);return}
  if(typeof dest==='number'){$('#cifras').children[dest].click();return}
  if(['pagos','autorizaciones'].includes(dest)){carga++;$('#estado').textContent='';mostrar(dest);return}
@@ -85,6 +94,7 @@ function navegar(){
 $('#volver').onclick=()=>seccion(origen);
 $('#clientes').onclick=()=>ruta(0);$('#aplicar').onclick=()=>ruta('pagos');
 function salir(){
+ grupo=null;$('#gestion').replaceChildren();
  financiero=null;desgloseListo=null;$('#finanzas').replaceChildren();
  mostrar(null);$('#areas').hidden=true;$('#lista').replaceChildren();$('#filtro').replaceChildren();$('#opciones').replaceChildren();filtroFila=()=>null;
 
@@ -139,7 +149,7 @@ entrada.onsubmit=async e=>{
  if(seq!==carga)return;
  nombres=new Map(dir?.corte===snapshot.corte?dir.lista:[]);
  tmp.CALENDARIOS=traducirCalendario(tmp.CALENDARIOS,snapshot);
- panelPrueba($('#autorizaciones'));base=tmp;vista=tablero(base,info,ver,abrir,nombres);montar($('#pagos'),base,nombres,fn=>seleccionar=fn);
+ grupo=gestion();base=tmp;vista=tablero(base,info,ver,abrir,nombres);montar($('#pagos'),base,nombres,fn=>seleccionar=fn);
  casos=legal(base,info,nombres,f=>{ruta('pagos');seleccionar(f.fila,f.datos.CLIENTE,true)},ver);
  casos.barra($('#gruposLegal'));navegar();
  if(!nombres.size)$('#estado').textContent='Directorio no disponible. Se muestran códigos.';

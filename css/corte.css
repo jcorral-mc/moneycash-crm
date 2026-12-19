@@ -93,3 +93,15 @@ h2{font-size:19px;margin:24px 0 14px}
 .simFin{max-width:520px}
 .simFin [role=alert]{color:#953b30}
 #finanzas .filaFin+button{margin-top:16px}
+#gestion{margin:16px auto;max-width:1120px}
+#gestion .gBox{background:white;border:1px solid #cfdeea;border-radius:15px;padding:16px;margin:12px 0;overflow-wrap:anywhere}
+#gestion .gLine{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:10px 0}
+#gestion .gLine label{flex:1 1 155px;min-width:0;font-size:14px;display:grid;gap:6px}
+#gestion :is(select,input){width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #a6bfd1;border-radius:9px;background:white;color:#113351}
+#gestion .gStat{padding:12px;background:#edf6fb;flex:1 1 130px;border-radius:12px;color:#174264;font-size:13px}
+#gestion .gStat b{display:block;font-size:18px;margin-top:5px}
+#gestion .gRow{padding:10px 0;border-bottom:1px solid #e0ebf1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+#gestion details{padding:8px 0}
+#gestion h3{margin:8px 0}
+#gestion small{color:#415f77}
+#gestion button{max-width:100%;white-space:normal}

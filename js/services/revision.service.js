@@ -46,5 +46,10 @@ export function bandeja(){
   item.estatus=sigue?'PENDIENTE':si?'APROBADA':'RECHAZADA';
   log.unshift(u+' · '+f.tipo+' · '+(sigue?'Primer visto bueno, pasa a Lorena':item.estatus));
  }
- return {cfg,log,reglas,asignar,modo,listar,resolver};
+ function solicitar(tipo,resumen){
+  if(!["RENOVACIÓN","REACTIVACIÓN"].includes(tipo))throw Error("Tipo inválido");
+  const f={tipo,resumen,id:filas.length+1,doble:true,estatus:"PENDIENTE",vistos:[]};
+  filas.push(f);return f;
+ }
+ return {cfg,log,reglas,asignar,modo,listar,resolver,solicitar};
 }

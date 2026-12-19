@@ -2,7 +2,7 @@ export const areas={
  Inicio:[],
  Cobranza:[['Clientes activos',0],['Aplicar pago','pagos'],['Cuotas vencidas por fecha',2],['Jurídico',4],['Promesas de pago','PROMESAS_PAGO'],['Calendarios','CALENDARIOS'],['Créditos liquidados','LIQUIDADOS'],['Revisar saldos',6]],
  Finanzas:[['Estado de resultados','finanzas'],['Bancos','fin-bancos'],['Cruce de gastos','fin-cruce'],['Acreedores','fin-acreedores'],['Ensayar movimiento','fin-ensayo'],['Cuentas del corte',3],['Conciliación del corte',5],['Conciliar ensayo','pagos'],['Movimientos','MOVIMIENTOS'],['Desglose','DESGLOCE'],['Libro de bancos','LIBRO_BANCOS'],['Capitalizaciones','CAPITALIZACIONES']],
- Gestión:[['Renovaciones','SOLICITUDES_RENO'],['Refinanciamientos','REFINANCIAMIENTOS'],['Convenios jurídicos','CONVENIOS_JURIDICO'],['Pagos de convenios','PAGOS_CONVENIO']],
+ Gestión:[['Tubería','g-tuberia'],['Mi Tubería','g-mi'],['Cotizadores','g-cot'],['Renovaciones','g-reno'],['Reactivaciones','g-react'],['Solicitudes del corte','SOLICITUDES_RENO'],['Refinanciamientos','REFINANCIAMIENTOS'],['Convenios jurídicos','CONVENIOS_JURIDICO'],['Pagos de convenios','PAGOS_CONVENIO']],
  Admin:[['Panel y autorizaciones','autorizaciones'],['Consultar todas las tablas','tablas']]
 };
 export const etiquetas={ACREEDORES:'Acreedores',CARTERA:'Clientes',CARTERA_JURIDICO:'Jurídico',PAGOS_PENDIENTES:'Pagos registrados',COMP_BASES:'Bases de compensación',...Object.fromEntries(Object.values(areas).flat().filter(x=>/^[A-Z_]+$/.test(x[1])).map(([label,k])=>[k,label]))};
