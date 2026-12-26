@@ -19,7 +19,7 @@ for(const [dia,f,primera,n] of [[7,'SEMANAL',13,10],[9,'SEMANAL',20,10],[4,'QUIN
  const {filas}=construirCalendario({frecuencia:f,fechaSurtido:'2026-12-'+String(dia).padStart(2,'0'),plazo:10,monto:12000,abonoPuntual:1500});
  assert.equal(filas.length,n);assert.equal(filas[0].fecha,'2026-12-'+primera);assert.equal(filas[0].montoPuntual,n===11?750:1500);assert.equal(filas.reduce((s,x)=>s+x.capital,0),12000)});
 }
-test('Americano devuelve capital al final',()=>assert.deepEqual(construirCalendario({tipo:'AMERICANO',frecuencia:'AMERICANO',monto:50000,abonoPuntual:5000,plazo:6}).filas.map(x=>x.montoPuntual),[5000,5000,5000,5000,5000,55000]));
+test('Americano deja el capital para aplicar al final',()=>assert.deepEqual(construirCalendario({tipo:'AMERICANO',frecuencia:'AMERICANO',monto:50000,abonoPuntual:5000,plazo:6}).filas.map(x=>x.montoPuntual+x.capital),[5000,5000,5000,5000,5000,55000]));
 test('Mínimo conserva saldo y prorroga capital',()=>{
  const p=planAplicarPago(c,cal,{tipo:'MINIMO',n_pago:1,monto:300});
  assert.equal(p.saldo,c.saldo);assert.equal(p.calInserts[0].capital,1200);assert.equal(p.desglose[0].capital,0)});

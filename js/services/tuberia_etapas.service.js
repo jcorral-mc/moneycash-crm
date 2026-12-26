@@ -20,6 +20,7 @@ export const ETAPAS_V2 = [
   'Esperando documentos',
   'Validación Jurídica',
   'Visita Domiciliaria',
+  'Integración de expediente',
   'Listo para Surtir',
   'Surtido',
 ];
@@ -74,6 +75,7 @@ export function calcularEtapa(p) {
   if (!g.docsCompletos) return 'Esperando documentos';
   if (!g.validacionAprobada) return 'Validación Jurídica';
   if (!g.visitaAprobada) return 'Visita Domiciliaria';
+  if(!cot(p).integrado)return 'Integración de expediente';
   return 'Listo para Surtir';
 }
 
@@ -93,7 +95,8 @@ export function accionEtapa(p) {
     case 'Esperando documentos':  return { etapa, accion: 'ENVIAR_JURIDICO',label: 'Enviar a Validación Jurídica', rol: ['AUX_ADMIN', 'ADMIN', 'GERENTE'], habilitado: docsCompletos(p) };
     case 'Validación Jurídica':   return { etapa, accion: 'VALIDAR',        label: 'Revisar expediente',        rol: ['JURIDICO', 'ADMIN'] };
     case 'Visita Domiciliaria':   return { etapa, accion: 'RESOLVER_VISITA',label: 'Resolver visita',           rol: ['VISITAS', 'ADMIN', 'AUX_ADMIN'] };
-    case 'Listo para Surtir':     return { etapa, accion: 'SURTIR',         label: 'Surtir → cartera',          rol: ['AUX_ADMIN', 'ADMIN'] };
+    case 'Integración de expediente': return {etapa,accion:'INTEGRAR',label:'Liberar expediente',rol:['VANESSA','ADMIN']};
+    case 'Listo para Surtir':     return { etapa, accion: 'SURTIR',         label: 'Surtir → cartera',          rol: ['PACO', 'ADMIN'] };
     default:                      return { etapa, accion: null,            label: '',                          rol: [] };
   }
 }

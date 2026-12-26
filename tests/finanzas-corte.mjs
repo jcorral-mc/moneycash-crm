@@ -49,9 +49,10 @@ test('Navegación, desglose de diferencia, confirmación única y reinicio',t=>{
  globalThis.document={createElement:tag=>new Elemento(tag)};globalThis.Option=class extends Elemento{constructor(t,v){super('option',t);this.value=v}};
  t.after(()=>{globalThis.document=doc;globalThis.Option=opt});
  const x=b(),root=new Elemento('main');x.MOVIMIENTOS=[mov(2,150)];x.LIBRO_BANCOS=[libro(44,50)];
+ x.CARTERA=[f(2,{NOMBRE:'CC',CAPITAL:2000,SURTIMIENTO:46357,EJECUTIVO:'E1'})];
  const ir=montarFinanzas(root,x,{fecha:'2026-12-17T18:00:00Z'},new Map());
  assert.match(root.textos(),/Resultado preliminar/);ir('Cruce de gastos');assert.match(root.textos(),/Fila 44/);
- ir('Acreedores');assert.match(root.textos(),/F1/);ir('Bancos');assert.match(root.textos(),/Flujo neto/);
+ ir('Colocación');assert.match(root.textos(),/Detalle de colocación/);assert.match(root.textos(),/E1/);ir('Acreedores');assert.match(root.textos(),/F1/);ir('Bancos');assert.match(root.textos(),/Flujo neto/);
  ir('Ensayar movimiento');
  const [,origen,destino]=root.nodos().filter(n=>n.tag==='select');
  origen.value='3';origen.onchange();destino.value='4';destino.onchange();

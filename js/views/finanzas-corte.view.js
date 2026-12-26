@@ -1,3 +1,4 @@
+import {colocacion} from '../services/piloto.service.js';
 import {acreedores,cuentas,ensayos,mesDe,reporte} from '../services/finanzas-corte.service.js';
 import {fechaCorte} from '../services/tablero.service.js?v=12';
 import {formato,pesos} from '../services/corte.service.js';
@@ -25,7 +26,7 @@ export function montarFinanzas(root,base,info,nombres,inicial='Resultados'){
  const meses=[...new Set([mesActual,...[...base.LIBRO_BANCOS,...base.MOVIMIENTOS,...base.DESGLOCE].map(f=>mesDe(f.datos.FECHA)).filter(x=>x&&x<=mesActual)])].sort().reverse();
  const bancos=cuentas(base),ac=acreedores(base),tabs=n('div'),contenido=n('div');
  let mes=mesActual,seccion=inicial,cuenta='',limite=30,lab=ensayos(base);
- const lista=['Resultados','Bancos','Cruce de gastos','Acreedores','Ensayar movimiento'];
+ const lista=['Resultados','Bancos','Cruce de gastos','Acreedores','Ensayar movimiento','Colocación'];
  tabs.className='tabsFin';
  function detalles(map){
   for(const [tipo,items] of map){
@@ -39,11 +40,27 @@ export function montarFinanzas(root,base,info,nombres,inicial='Resultados'){
   tabs.replaceChildren();contenido.replaceChildren();
   for(const s of lista){const b=btn(s,()=>{seccion=s;limite=30;vista()});b.setAttribute('aria-pressed',String(s===seccion));tabs.append(b)}
   const r=reporte(base,mes,hoy,cuenta);
-  if(lista.indexOf(seccion)<3){
+  if(lista.indexOf(seccion)<3||seccion==='Colocación'){
    const barra=n('div');barra.className='barra';
    barra.append(selector('Mes calendario',meses.map(m=>[m,m]),mes,v=>{mes=v;limite=30;vista()}));
    if(seccion==='Bancos')barra.append(selector('Cuenta del libro',[['','Todas'],...bancos.map(b=>[b.cuenta,b.cuenta])],cuenta,v=>{cuenta=v;limite=30;vista()}));
    contenido.append(barra,n('p',mes===mesActual?'Parcial hasta el '+fecha(hoy)+' · MXN':'Registros disponibles de '+mes+' · MXN'));
+  }
+  if(seccion==='Colocación'){
+   const cartera=(base.CARTERA||[]).filter(x=>x.datos.SURTIMIENTO<=hoy).map(({datos:d})=>({nombre:d.NOMBRE,capital:d.CAPITAL,surtimiento:fecha(d.SURTIMIENTO),ejecutivo:d.EJECUTIVO}))
+   const desglose=base.DESGLOCE.filter(x=>x.datos.FECHA<=hoy).map(({datos:d})=>({fecha:fecha(d.FECHA),tipo:d.TIPO,cliente:d.CLIENTE,ejecutivo:d.EJECUTIVO,pago:d.PAGO,banco:d.BANCO}))
+   const c=colocacion(cartera,mes,[],desglose)
+   const resumen=new Map()
+   for(const x of c.filas){
+    const k=x.responsable||x.ejecutivo||'Sin responsable'
+    resumen.set(k,(resumen.get(k)||0)+Math.round(x.capital*100))
+   }
+   tarjetas(contenido,[['Capital colocado',c.capital],['Aperturas identificadas',c.comision]])
+   contenido.append(n('p',c.filas.length+(c.filas.length===1?' crédito · ':' créditos · ')+c.filas.filter(x=>x.comision_apertura==null).length+' sin comisión confirmada. Se cruza cliente y fecha con el desglose. Si falta responsable se muestra el ejecutivo de cartera.'))
+   for(const [k,v] of resumen)linea(contenido,k,pesos(v/100))
+   contenido.append(n('h3','Detalle de colocación'))
+   for(const x of c.filas)linea(contenido,nombres.get(x.nombre)||x.nombre,pesos(x.capital),[x.surtimiento,x.responsable||x.ejecutivo,x.comision_apertura==null?x.estado:'Comisión '+pesos(x.comision_apertura)].filter(Boolean).join(' · '))
+   return
   }
   if(seccion==='Resultados'){
    tarjetas(contenido,[['Ingresos',r.ingresos],['Gastos',r.gastos],['Resultado preliminar',r.resultado]]);

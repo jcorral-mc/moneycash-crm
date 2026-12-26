@@ -105,3 +105,5 @@ h2{font-size:19px;margin:24px 0 14px}
 #gestion h3{margin:8px 0}
 #gestion small{color:#415f77}
 #gestion button{max-width:100%;white-space:normal}
+#guardado{display:block;line-height:1.5;margin:8px 0 12px;letter-spacing:0;font-size:13px;color:#385670} #gestion .gBox label{font-size:15px} #gestion input,#gestion select{font-size:16px}
+#directos{margin:15px 0} #directos button{background:white;color:#113651}

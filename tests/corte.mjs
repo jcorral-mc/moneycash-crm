@@ -199,3 +199,13 @@ test('Un parcial sin reflejar en el saldo se identifica para revisión',()=>{
  const b=muestra();b.CALENDARIOS[0].datos.PAGADO=25;
  const m=laboratorio(b,new Map());assert.throws(()=>m.calcular(m.buscar('sem')[0]),/difieren/);
 });
+test('pronto pago de ensayo descuenta interés, extingue cuota y permite el siguiente pago',()=>{
+ const b=muestra();b.CARTERA[0].datos.FRECUENCIA='QUINCENAL'
+ b.CALENDARIOS.forEach((x,i)=>x.datos.FECHA=Date.parse(i?'2027-01-15':'2026-12-31')/86400000+25569)
+ const m=laboratorio(b,new Map(),()=> '2026-12-28'),c=m.buscar('C1')[0]
+ const p=m.enviar(c,2,0,'PRONTO')
+ assert.equal(p.plan.bancoIngreso,98);assert.equal(p.plan.desglose[0].interes,18)
+ m.resolver(p,true);assert.equal(c.saldo,100);assert.equal(m.bancos.get(2).saldo,598)
+ assert.throws(()=>m.enviar(c,2,0,'PRONTO'))
+ assert.equal(m.calcular(c).cuota,2)
+})

@@ -1,7 +1,7 @@
 // Generación de Calendario y Alta — RÉPLICA de _altaGenerarFechas / _altaCalcularMontos /
 // _altaConstruirCalendario / altaVistaPrevia (Apps Script). Mismas reglas de fechas y reparto.
 const U = s => String(s||'').toUpperCase();
-const iso = d => { const x=new Date(d); return x.toISOString().slice(0,10); };
+const iso = d => { return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
 
 /** _altaGenerarFechas: fechas de pago según frecuencia (semanal a domingo, quincenal 15/fin, mensual/americano). */
 export function generarFechas(freq, plazo, tipo, fechaSurtido) {
@@ -76,7 +76,7 @@ export function construirCalendario(d) {
     nPago++;
     let mp=abonoPuntual, mi=abonoImpuntual, cap=capitalPorPago, intr=interesPorPago;
     if (f.esMedio) { mp=Math.round(abonoPuntual/2); mi=Math.round(abonoImpuntual/2); cap=capitalPorPago/2; intr=interesPorPago/2; }
-    if (f.esUltimoAmericano) { mp=abonoPuntual+capital; mi=abonoImpuntual+capital; cap=capital; intr=abonoPuntual; }
+    if (f.esUltimoAmericano) { mp=abonoPuntual; mi=abonoImpuntual; cap=capital; intr=abonoPuntual; }
     filas.push({ nPago, fecha:iso(f.fecha), montoPuntual:Math.round(mp), montoImpuntual:Math.round(mi), capital:Math.round(cap), interes:Math.round(intr) });
   }
   return { filas, capital, dispersion:m.dispersion, comision, interesTotal:Math.round(interesTotal), saldoTotal:Math.round(totalPagar), pctCap, pctInt, esAmericano };

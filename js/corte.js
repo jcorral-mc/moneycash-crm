@@ -1,12 +1,13 @@
-import {gestion} from './services/gestion.service.js';
-import {verGestion} from './views/gestion.view.js';
-import {montarFinanzas} from './views/finanzas-corte.view.js';
+import {sincronizar} from './services/reglas25.js';
+import {gestion} from './services/gestion.service.js?v=17';
+import {verGestion} from './views/gestion.view.js?v=17';
+import {montarFinanzas} from './views/finanzas-corte.view.js?v=17';
 import {legal} from './views/legal.view.js';
-import {areas,etiquetas,opciones,camposFicha} from './services/areas.service.js?v=16';
+import {areas,etiquetas,opciones,camposFicha} from './services/areas.service.js?v=17';
 import {fechaCorte} from './services/tablero.service.js?v=12';
-import {panelPrueba} from './views/panel.view.js?v=16';
+import {panelPrueba} from './views/panel.view.js?v=17';
 import {traducirCalendario} from './services/tablero.service.js?v=12';
-import {montar} from './views/ensayo.view.js?v=14';
+import {montar} from './views/ensayo.view.js?v=17';
 import {normal} from './services/ensayo.service.js';
 import {mesCorte} from './services/mes.service.js';
 import {recuperacion} from './services/recuperacion.js?v=9';
@@ -35,7 +36,7 @@ function mostrar(id){
  window.scrollTo(0,0);
 }
 let financiero=null,desgloseListo=null;
-const destinosFin={finanzas:'Resultados','fin-bancos':'Bancos','fin-cruce':'Cruce de gastos','fin-acreedores':'Acreedores','fin-ensayo':'Ensayar movimiento'};
+const destinosFin={'fin-col':'Colocación',finanzas:'Resultados','fin-bancos':'Bancos','fin-cruce':'Cruce de gastos','fin-acreedores':'Acreedores','fin-ensayo':'Ensayar movimiento'};
 let destinoFin='Resultados';
 async function abrirFinanzas(destino){
  destinoFin=destino;
@@ -93,8 +94,11 @@ function navegar(){
 }
 $('#volver').onclick=()=>seccion(origen);
 $('#clientes').onclick=()=>ruta(0);$('#aplicar').onclick=()=>ruta('pagos');
+for(const [id,area,dest] of [['historico','Gestión','g-hist'],['rutas','Cobranza','g-ruta'],['cotizar','Gestión','g-cot'],['colocacion','Finanzas','fin-col']]){
+ $('#'+id).onclick=()=>{if(grupo){seccion(area);ruta(dest)}}
+}
 function salir(){
- grupo=null;$('#gestion').replaceChildren();
+ $('#guardado').textContent='';grupo=null;$('#gestion').replaceChildren();
  financiero=null;desgloseListo=null;$('#finanzas').replaceChildren();
  mostrar(null);$('#areas').hidden=true;$('#lista').replaceChildren();$('#filtro').replaceChildren();$('#opciones').replaceChildren();filtroFila=()=>null;
 
@@ -149,7 +153,20 @@ entrada.onsubmit=async e=>{
  if(seq!==carga)return;
  nombres=new Map(dir?.corte===snapshot.corte?dir.lista:[]);
  tmp.CALENDARIOS=traducirCalendario(tmp.CALENDARIOS,snapshot);
- grupo=gestion();base=tmp;vista=tablero(base,info,ver,abrir,nombres);montar($('#pagos'),base,nombres,fn=>seleccionar=fn);
+ const clave=token,corte=info.corte
+ const remoto=(p_revision,p_datos)=>post('/rest/v1/rpc/mc_ensayo_gestion',{p_corte:corte,p_revision,p_datos},clave)
+ const [guardado,historia]=await Promise.all([remoto(null,null).catch(()=>null),post('/rest/v1/rpc/mc_gestion_lectura',{},clave).catch(()=>null)])
+ tmp.historia=historia
+ if(seq!==carga||token!==clave)return
+ const aviso=t=>{if(token===clave)$('#guardado').textContent=t}
+ if(guardado){
+  grupo=gestion(guardado.datos,sincronizar(guardado.rev,remoto,aviso))
+  aviso('Gestión y rutas · Ensayo privado en Supabase · v'+guardado.rev)
+ }else{
+  grupo=gestion()
+  aviso('Sin conexión al guardado de Gestión. Solo ensayo temporal hasta volver a entrar.')
+ }
+ base=tmp;vista=tablero(base,info,ver,abrir,nombres);montar($('#pagos'),base,nombres,fn=>seleccionar=fn);
  casos=legal(base,info,nombres,f=>{ruta('pagos');seleccionar(f.fila,f.datos.CLIENTE,true)},ver);
  casos.barra($('#gruposLegal'));navegar();
  if(!nombres.size)$('#estado').textContent='Directorio no disponible. Se muestran códigos.';

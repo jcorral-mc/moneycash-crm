@@ -1,4 +1,4 @@
-import {laboratorio} from '../services/ensayo.service.js?v=12';
+import {laboratorio} from '../services/ensayo.service.js?v=17';
 import {formato,pesos} from '../services/corte.service.js';
 function n(tag,t=''){const a=document.createElement(tag);a.textContent=t;return a}
 function boton(t,f){const b=n('button',t);b.type='button';b.onclick=f;return b}
@@ -17,6 +17,7 @@ export function montar(root,base,nombres,vincular=()=>{}){
   const am=c.tipo==='AMERICANO';
   modo.add(new Option(am?'Interés del periodo':'Pago puntual','NORMAL'));
   modo.add(new Option(am?'Parcial de interés':'Pago parcial','PARCIAL'));
+  if(c.tipo==='QUINCENAL')modo.add(new Option('Pronto pago · fin de mes','PRONTO'));
   if(!am)modo.add(new Option('Mínimo · recorrer cuota','MINIMO'));
   if(!c.legal)ficha.append(modo);
   importe.type='number';importe.min='1';importe.max=c.saldo;importe.placeholder=c.legal?'Abono jurídico en pesos':'Importe parcial en pesos';
@@ -27,6 +28,7 @@ export function montar(root,base,nombres,vincular=()=>{}){
    seguro(()=>{
     const p=lab.calcular(c,importe.value,modo.value);
     previa.textContent=(c.legal?p.detalle:'Cuota '+p.cuota+' · '+formato('FECHA',p.fecha))+' · Recibir '+pesos(p.bancoIngreso)+' · Saldo previsto '+pesos(p.saldo);
+    if(p.descuento)previa.textContent+=' · Descuento en interés '+pesos(p.descuento)+' · Se cubre la cuota completa';
     if(p.modo==='FINAL'){
      modo.options[0].textContent='Pago final americano';modo.options[1].disabled=true;
      previa.textContent+=' · Capital '+pesos(p.desglose[0].capital)+' · Interés '+pesos(p.desglose[0].interes);

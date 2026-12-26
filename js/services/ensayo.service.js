@@ -1,10 +1,11 @@
+import {pronto,fechaLocal} from './pronto.service.js';
 import {registrarPagoPendiente} from './pagos.service.js';
 import {planAbono} from './juridico.service.js';
 import {planAplicarPago} from './conciliacion.service.js';
 import {cent,agrupar,estadoCuota} from './tablero.service.js?v=12';
 export const normal=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim().replace(/\s+/g,' ');
 const exigir=(ok,msg)=>{if(!ok)throw Error(msg)};
-export function laboratorio(base,nombres){
+export function laboratorio(base,nombres,reloj=fechaLocal){
  const lista=[],historial=[],bancos=new Map(),cal=agrupar(base.CALENDARIOS,'CLIENTE');
  for(const {fila,datos:d} of base.BANCOS)if(d.CUENTA&&Number.isFinite(d['SALDO SISTEMA']))bancos.set(fila,{codigo:d.CUENTA,saldo:d['SALDO SISTEMA']});
  for(const legal of [false,true]){
@@ -19,13 +20,13 @@ export function laboratorio(base,nombres){
   exigir(lista.filter(x=>x.id===c.id&&!x.legal).length===1,'Hay más de un crédito vigente con este nombre.');
   const rows=cal.get(c.id)||[];
   exigir(rows[0]?.datos.ID_CREDITO&&new Set(rows.map(x=>x.datos.ID_CREDITO)).size===1,'No se identificó un calendario único.');
-  const a=rows.map(({fila,datos:x})=>({id:fila,n_pago:x.N_PAGO,pagado:x.PAGADO??0,estatus:estadoCuota(x.ESTATUS),monto_impuntual:x.MONTO_IMPUNTUAL,monto_puntual:x.MONTO_PUNTUAL,capital:x.CAPITAL,interes:x.INTERES,fecha:x.FECHA})).sort((a,b)=>a.n_pago-b.n_pago);
+  const a=rows.map(({fila,datos:x})=>({id:fila,id_credito:x.ID_CREDITO,n_pago:x.N_PAGO,pagado:x.PAGADO??0,estatus:x.ESTATUS==='PAGADO (PRONTO)'?'PAGADO':estadoCuota(x.ESTATUS),monto_impuntual:x.MONTO_IMPUNTUAL,monto_puntual:x.MONTO_PUNTUAL,capital:x.CAPITAL,interes:x.INTERES,fecha:x.FECHA})).sort((a,b)=>a.n_pago-b.n_pago);
   exigir(new Set(a.map(p=>p.n_pago)).size===a.length&&a.every(p=>p.n_pago>0&&['PENDIENTE','PAGADO'].includes(p.estatus)),'Revisa el número o estado de las cuotas.');
   return a;
  }
  function calcular(c,valor,modo='NORMAL'){
   const parcial=modo==='PARCIAL',minimo=modo==='MINIMO';
-  exigir(modo==='NORMAL'||(!c.legal&&(parcial||minimo&&c.tipo!=='AMERICANO')),'Modalidad no disponible.');
+  exigir(modo==='NORMAL'||(!c.legal&&(parcial||modo==='PRONTO'&&c.tipo==='QUINCENAL'||minimo&&c.tipo!=='AMERICANO')),'Modalidad no disponible.');
   exigir(lista.includes(c)&&c.saldo>0,'Elige un crédito con saldo.');
   exigir(!base.PAGOS_PENDIENTES?.some(({datos:d})=>d.CLIENTE===c.id&&d.ESTATUS==='PENDIENTE'),'Hay un cobro por conciliar en el corte. Revisa el historial.');
   if(c.legal){
@@ -57,6 +58,13 @@ export function laboratorio(base,nombres){
   }else exigir(['QUINCENAL','SEMANAL','MENSUAL'].includes(c.tipo)&&pct>0&&pct<=100&&d['% INT']>=0&&d['% INT']<=100&&cent(cap)+cent(d['SALDO INTERES'])===cent(c.saldo),'Revisa la frecuencia y el desglose del crédito.');
   // Escenario puntual. Aislar el reparto porcentual de la fecha del dispositivo.
   const cartera={saldo:c.saldo,saldo_capital:cap,pct_cap:pct,pct_int:d['% INT'],tasa,frecuencia:c.tipo};
+  if(modo==='PRONTO'){
+   const fecha=reloj(),filas=a.map(x=>({...x,fecha:Number.isFinite(x.fecha)?new Date((Math.floor(x.fecha)-25569)*86400000).toISOString().slice(0,10):null}))
+   const o=pronto(cartera,filas,[],fecha)
+   exigir(o&&o.pago.id===pg.id,'El calendario o la fecha no permiten pronto pago.')
+   const r=planAplicarPago(cartera,filas,{tipo:modo,fecha,monto:o.monto,n_pago:pg.n_pago})
+   return {...r,modo,fecha:pg.fecha,cuota:pg.n_pago,descuento:(cent(o.cuota)-cent(o.monto))/100}
+  }
   if(minimo)exigir(!pg.pagado&&Number.isSafeInteger(pg.interes)&&Number.isFinite(pg.monto_impuntual)&&pg.monto_impuntual>=pg.monto_puntual&&a.every(x=>Number.isFinite(x.fecha)),'Verifica abonos, fechas e importe impuntual antes del mínimo.');
   const record=registrarPagoPendiente(cartera,a.map(x=>({...x,fecha:null,monto_impuntual:x.monto_puntual})),[],{tipo:parcial?'OTRO':modo,cliente:c.id,monto},{rol:'ADMIN'}).record;
   const r=planAplicarPago(cartera,a.map(x=>({...x,fecha:x.fecha?new Date((Math.floor(x.fecha)-25569)*86400000).toISOString().slice(0,10):null})),record);

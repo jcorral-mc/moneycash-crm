@@ -41,7 +41,7 @@ test('Pausa permite primera revisión, bloquea la segunda y conserva rechazo',()
  m.modo('PAUSADA',0);m.resolver('Hugo',p.id,true);
  assert.throws(()=>m.resolver('Hugo',p.id,true));
  assert.throws(()=>m.resolver('Lorena',p.id,true));assert.throws(()=>m.modo('ABIERTA',0));
- m.resolver('Lorena',p.id,false);
+ m.resolver('Lorena',p.id,false,'Falta documentación');
  assert.equal(m.listar('Lorena').some(x=>x.id===p.id),false);
  assert.throws(()=>m.resolver('Lorena',p.id,false));
 });
