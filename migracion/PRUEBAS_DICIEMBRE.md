@@ -17,3 +17,6 @@ El resumen de Gestión cuenta filas de Tubería, Visitas y Solicitudes por mes d
 La encuesta utiliza 20 respuestas ficticias editables. La lista de documentos es seleccionable. La integración y la evidencia no cargan archivos. La bitácora pertenece al ensayo, sin valor de autorización. La caducidad de ocho días se calcula al consultar las etapas iniciales. Los indicadores de colocación usan el desglose como fuente secundaria. La comisión pendiente de verificar no se estima. El ahorro usa la configuración de Sheets del 25 de diciembre, que sustituye a los valores de fábrica. El cálculo de impuntualidad de Script aún declara tres días de gracia, por lo que requiere contrastarse con la política comercial.
 
 Falta homologar permisos reales, captura documental y carpeta única, excepciones de pagos, reversas, nómina, cierre contable, bloqueo de conciliación por perfil, notificaciones y reversión entre módulos. Las rutinas de prueba no pueden emitir órdenes, transferir fondos ni cambiar la fuente de operación.
+
+## Control de calendarios
+Consultar Inicio → Calendarios por revisar. Un crédito activo puede cuadrar en saldo y tener cero o varios calendarios. Conservar las filas de origen y evitar que cuotas sin vínculo único entren en la lista de cobro por fecha. No resolver por coincidencia de nombre.

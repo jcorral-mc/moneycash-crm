@@ -209,3 +209,9 @@ test('pronto pago de ensayo descuenta interés, extingue cuota y permite el sigu
  assert.throws(()=>m.enviar(c,2,0,'PRONTO'))
  assert.equal(m.calcular(c).cuota,2)
 })
+test('Calendarios ausentes o múltiples se revisan aparte del saldo',()=>{
+ const base={CARTERA:[{fila:2,datos:credito},{fila:3,datos:{...credito,NOMBRE:'C2'}}],CALENDARIOS:[cuota(1,'PENDIENTE',5),cuota(2,'PENDIENTE',5)],BANCOS:[],PAGOS_PENDIENTES:[],CARTERA_JURIDICO:[]}
+ const m=modelo(base,'2026-12-26T07:00:00Z')
+ assert.deepEqual(m.sinVinculo.map(x=>x.motivo),['Varios calendarios','Sin calendario'])
+ assert.equal(m.cobro.length,0);assert.equal(base.CARTERA[0].motivo,undefined)
+})

@@ -27,11 +27,17 @@ export function modelo(base,fecha){
  const calendario=agrupar(base.CALENDARIOS,'CLIENTE'),clientes=agrupar(activos,'NOMBRE');
  const revision=activos.filter(({datos:c})=>{
  const v=analizar(c,[]).dif;return v===null||Math.abs(v)>.01});
+ const dudosos=new Set(),sinVinculo=[];
+ for(const f of activos){
+  const id=f.datos.NOMBRE,cal=calendario.get(id)||[],ids=new Set(cal.map(x=>x.datos.ID_CREDITO));
+  const motivo=clientes.get(id)?.length!==1?'Cliente sin vínculo único':!cal.length?'Sin calendario':ids.size>1?'Varios calendarios':!cal[0].datos.ID_CREDITO?'Sin identificador':'';
+  if(motivo){dudosos.add(id);sinVinculo.push({...f,motivo})}
+ }
  const dia=fechaCorte(fecha);
- const cobro=base.CALENDARIOS.filter(({datos:r})=>clientes.get(r.CLIENTE)?.length===1&&estadoCuota(r.ESTATUS)==='PENDIENTE'&&Number.isFinite(r.FECHA)&&r.FECHA<dia&&r.MONTO_PUNTUAL>(r.PAGADO??0)).sort((a,b)=>a.datos.FECHA-b.datos.FECHA);
+ const cobro=base.CALENDARIOS.filter(({datos:r})=>!dudosos.has(r.CLIENTE)&&clientes.get(r.CLIENTE)?.length===1&&estadoCuota(r.ESTATUS)==='PENDIENTE'&&Number.isFinite(r.FECHA)&&r.FECHA<dia&&r.MONTO_PUNTUAL>(r.PAGADO??0)).sort((a,b)=>a.datos.FECHA-b.datos.FECHA);
  const pendientes=base.PAGOS_PENDIENTES.filter(r=>estadoCuota(r.datos.ESTATUS)==='PENDIENTE');
  const juridico=base.CARTERA_JURIDICO.filter(r=>r.datos.SALDO_MC>0);
- return {activos,calendario,clientes,revision,cobro,pendientes,juridico,bancos:base.BANCOS};
+ return {activos,calendario,clientes,revision,sinVinculo,cobro,pendientes,juridico,bancos:base.BANCOS};
 }
 
 // Códigos específicos del corte 2. Nunca extrapolar a otros cortes.

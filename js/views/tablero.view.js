@@ -1,5 +1,5 @@
 import {pesos,formato} from '../services/corte.service.js';
-import {modelo,analizar,sumar,cent} from '../services/tablero.service.js?v=12';
+import {modelo,analizar,sumar,cent} from '../services/tablero.service.js?v=18';
 const n=(tag,t='')=>{const a=document.createElement(tag);a.textContent=t;return a};
 const boton=(t,fn)=>{const b=n('button',t);b.onclick=fn;return b};
 const $=s=>document.querySelector(s);
@@ -17,7 +17,8 @@ export function tablero(base,info,ver,abrir,nombres=new Map()){
  ['Bancos',pesos(sumar(m.bancos,'SALDO SISTEMA')),m.bancos.length+' cuentas · saldo sistema','BANCOS',m.bancos],
  ['Jurídico',pesos(sumar(m.juridico,'SALDO_MC')),m.juridico.length+' casos con saldo MC','CARTERA_JURIDICO',m.juridico],
  ['Conciliación',m.pendientes.length,'Por revisar · '+pesos(sumar(m.pendientes,'MONTO')),'PAGOS_PENDIENTES',m.pendientes],
- ['Revisar saldos',m.revision.length,'Diferencias o desglose incompleto','CARTERA',m.revision]
+ ['Revisar saldos',m.revision.length,'Diferencias o desglose incompleto','CARTERA',m.revision],
+ ['Calendarios por revisar',m.sinVinculo.length,'Sin vínculo único · Excluidos de cobro por fecha','CARTERA',m.sinVinculo]
  ];
  if(info.activos!==m.activos.length||info.pendientes!==m.pendientes.length||cent(info.saldo)!==cent(sumar(m.activos,'SALDO'))||cent(info.legal)!==cent(sumar(m.juridico,'SALDO_MC')))throw Error('Resumen distinto');
  raiz.replaceChildren();
