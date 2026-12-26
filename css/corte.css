@@ -107,3 +107,9 @@ h2{font-size:19px;margin:24px 0 14px}
 #gestion button{max-width:100%;white-space:normal}
 #guardado{display:block;line-height:1.5;margin:8px 0 12px;letter-spacing:0;font-size:13px;color:#385670} #gestion .gBox label{font-size:15px} #gestion input,#gestion select{font-size:16px}
 #directos{margin:15px 0} #directos button{background:white;color:#113651}
+
+#turno{max-width:760px;margin:22px auto;overflow-wrap:anywhere}
+#turno article{margin:12px 0;max-width:none;padding:18px}
+#turno [role=status]{background:#dfebf4;border-radius:12px;padding:16px;font-weight:650}
+#turno button{margin:6px 8px 6px 0;max-width:100%;white-space:normal}
+#turno article button+button,#turno>button{background:white;border:1px solid #c3d4e5;color:#163959}

@@ -1,9 +1,10 @@
+import {verTurno,verPerfil} from './views/turno.view.js'
 import {sincronizar} from './services/reglas25.js';
 import {gestion} from './services/gestion.service.js?v=17';
 import {verGestion} from './views/gestion.view.js?v=17';
 import {montarFinanzas} from './views/finanzas-corte.view.js?v=17';
 import {legal} from './views/legal.view.js';
-import {areas,etiquetas,opciones,camposFicha} from './services/areas.service.js?v=17';
+import {areas,etiquetas,opciones,camposFicha} from './services/areas.service.js?v=19';
 import {fechaCorte} from './services/tablero.service.js?v=12';
 import {panelPrueba} from './views/panel.view.js?v=17';
 import {traducirCalendario} from './services/tablero.service.js?v=12';
@@ -29,7 +30,7 @@ let casos=null,seleccionar=null,vista=null,base={},nombres=new Map();
 $('#cerrar').onclick=()=>$('#detalle').close();
 let origen='Inicio',cobro=false,filtroFila=()=>null;
 function mostrar(id){
- for(const k of ['inicio','modulos','consulta','pagos','autorizaciones','finanzas','gestion'])$('#'+k).hidden=k!==id;
+ for(const k of ['turno','inicio','modulos','consulta','pagos','autorizaciones','finanzas','gestion'])$('#'+k).hidden=k!==id;
  $('#volver').onclick=()=>seccion(origen);$('#volver').hidden=!id||['inicio','modulos'].includes(id);
  $('#volver').textContent='‹ Volver a '+origen;
  if(['pagos','autorizaciones'].includes(id))$('#'+id).open=true;
@@ -65,7 +66,26 @@ async function abrirFinanzas(destino){
  });
 }
 let grupo=null;
+let perfilActual=null
+function rpcTurno(corte,fila,decision,clave){
+ return post('/rest/v1/rpc/mc_turno_piloto',{p_corte:corte,p_fila:fila,p_decision:decision},clave)
+}
+function mostrarTurno(){
+ const clave=token,p=perfilActual
+ carga++;mostrar('turno')
+ $('#volver').hidden=true;$('#areas').hidden=true
+ const rpc=(fila,d)=>{
+  if(!clave||token!==clave)throw Error()
+  return rpcTurno(p.corte,fila,d,clave)
+ }
+ verTurno($('#turno'),p,rpc,()=>{
+  if(token!==clave||p.perfil!=='direccion')return
+  $('#areas').hidden=false;seccion(origen)
+ })
+}
 function ruta(dest,rol='Hugo'){
+ if(dest==='turno'){mostrarTurno();return}
+ if(dest==='perfil'){carga++;mostrar('turno');verPerfil($('#turno'),perfilActual,mostrarTurno);return}
  if(String(dest).startsWith('g-')){
   carga++;$('#estado').textContent='';mostrar('gestion');
   verGestion($('#gestion'),grupo,base,nombres,dest,ruta);return
@@ -98,6 +118,7 @@ for(const [id,area,dest] of [['historico','Gestión','g-hist'],['rutas','Cobranz
  $('#'+id).onclick=()=>{if(grupo){seccion(area);ruta(dest)}}
 }
 function salir(){
+ perfilActual=null;$('#turno').replaceChildren();
  $('#guardado').textContent='';grupo=null;$('#gestion').replaceChildren();
  financiero=null;desgloseListo=null;$('#finanzas').replaceChildren();
  mostrar(null);$('#areas').hidden=true;$('#lista').replaceChildren();$('#filtro').replaceChildren();$('#opciones').replaceChildren();filtroFila=()=>null;
@@ -131,7 +152,19 @@ entrada.onsubmit=async e=>{
  const pending=post('/auth/v1/token?grant_type=password',{email:email.value.trim(),password:pass.value});pass.value='';
  const auth=await pending;token=auth.access_token;
  if(!token)throw Error();
+ const vigente=token
+ const perfil=await rpcTurno(null,null,null,vigente)
+ if(token!==vigente)return
+ if(!['direccion','operaciones'].includes(perfil?.perfil)||!Array.isArray(perfil.facultades))throw Error()
+ perfilActual=perfil
+ if(perfil.perfil==='operaciones'){
+  reloj=setTimeout(salir,Math.min(900000,(auth.expires_in||900)*1000))
+  recuperar.limpiar();entrada.hidden=true;panel.hidden=$('#salir').hidden=false
+  $('#estado').textContent='';$('#fecha').textContent='Corte '+perfil.corte
+  mostrarTurno();return
+ }
  info=await consultar('RESUMEN');
+ if(info.corte!==perfil.corte)throw Error();
  if(!token)return;
  reloj=setTimeout(salir,Math.min(900000,(auth.expires_in||900)*1000));
  recuperar.limpiar();entrada.hidden=true;$('#cambiar').hidden=panel.hidden=$('#salir').hidden=false;
